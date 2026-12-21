@@ -1,14 +1,18 @@
 import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowLeftRight,
   ArrowUpFromLine,
+  Building2,
   Camera,
   HelpCircle,
   LampCeiling,
   Maximize2,
   Minimize2,
   RotateCw,
+  Ruler,
   Tag,
+  Video,
   X,
 } from 'lucide-react';
 import { useApartmentStore } from '../../store/useApartmentStore';
@@ -35,7 +39,9 @@ export const MobileOverflowMenu: React.FC<MobileOverflowMenuProps> = ({
   const setShowCeiling = useApartmentStore((s) => s.setShowCeiling);
   const showLabels = useApartmentStore((s) => s.showLabels);
   const setShowLabels = useApartmentStore((s) => s.setShowLabels);
-  const triggerScreenshot = useApartmentStore((s) => s.triggerScreenshot);
+  const triggerExport = useApartmentStore((s) => s.triggerExport);
+  const setPropertyPickerOpen = useApartmentStore((s) => s.setPropertyPickerOpen);
+  const setCompareOpen = useApartmentStore((s) => s.setCompareOpen);
 
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const isOpen = activeDrawer === 'more';
@@ -50,6 +56,40 @@ export const MobileOverflowMenu: React.FC<MobileOverflowMenuProps> = ({
   }, [isOpen]);
 
   const actions = [
+    {
+      label: 'Switch Property (Block E&G / C&D)',
+      icon: <Building2 className="h-4 w-4" />,
+      onClick: () => {
+        closeAllDrawers();
+        setPropertyPickerOpen(true);
+      },
+    },
+    {
+      label: 'Compare Properties',
+      icon: <ArrowLeftRight className="h-4 w-4" />,
+      onClick: () => {
+        closeAllDrawers();
+        setCompareOpen(true);
+      },
+    },
+    {
+      label: 'Cinematic Guided Tour',
+      icon: <Video className="h-4 w-4" />,
+      active: viewMode === 'cinematic',
+      onClick: () => {
+        setViewMode(viewMode === 'cinematic' ? 'isometric' : 'cinematic');
+        closeAllDrawers();
+      },
+    },
+    {
+      label: 'Measure Distances',
+      icon: <Ruler className="h-4 w-4" />,
+      active: viewMode === 'measurement',
+      onClick: () => {
+        setViewMode(viewMode === 'measurement' ? 'isometric' : 'measurement');
+        closeAllDrawers();
+      },
+    },
     {
       label: viewMode === 'top' ? 'Switch to 3D Isometric' : 'Top Orthographic View',
       icon: <ArrowUpFromLine className="h-4 w-4" />,
@@ -88,11 +128,11 @@ export const MobileOverflowMenu: React.FC<MobileOverflowMenuProps> = ({
       },
     },
     {
-      label: 'Download Screenshot',
+      label: 'Download HD Screenshot',
       icon: <Camera className="h-4 w-4" />,
       disabled: viewMode === 'plan2d',
       onClick: () => {
-        triggerScreenshot();
+        triggerExport({ kind: 'png', width: 1920, height: 1080 });
         closeAllDrawers();
       },
     },
@@ -140,7 +180,7 @@ export const MobileOverflowMenu: React.FC<MobileOverflowMenuProps> = ({
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[80dvh] w-full flex-col rounded-t-3xl border-t border-stone-200 bg-white shadow-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] w-full flex-col rounded-t-3xl border-t border-stone-200 bg-white shadow-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
           >
             <div className="flex shrink-0 justify-center pt-2.5 pb-1">
               <div className="h-1.5 w-11 rounded-full bg-stone-300" />

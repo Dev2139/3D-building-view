@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import floorPlanImg from '../../assets/floor-plan.png';
-import { FLOOR_PLAN } from '../../data/floorPlan';
+import { getPropertyById } from '../../data/properties';
 import { useApartmentStore } from '../../store/useApartmentStore';
 
 export const FloorPlan2DView: React.FC = () => {
+  const activePropertyId = useApartmentStore((s) => s.activePropertyId);
   const showLabels = useApartmentStore((s) => s.showLabels);
   const selectRoom = useApartmentStore((s) => s.selectRoom);
   const zoomStepRequest = useApartmentStore((s) => s.zoomStepRequest);
   const cameraResetTick = useApartmentStore((s) => s.cameraResetTick);
+
+  const property = getPropertyById(activePropertyId);
 
   const [scale, setScale] = useState(1.0);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -18,7 +20,7 @@ export const FloorPlan2DView: React.FC = () => {
   useEffect(() => {
     setScale(1.0);
     setOffset({ x: 0, y: 0 });
-  }, [cameraResetTick]);
+  }, [cameraResetTick, activePropertyId]);
 
   useEffect(() => {
     if (!zoomStepRequest || zoomStepRequest.tick === lastZoomTickRef.current) return;
@@ -56,7 +58,6 @@ export const FloorPlan2DView: React.FC = () => {
         draggingRef.current = false;
       }}
     >
-      {/* Subtle Blueprint Grid Background */}
       <div
         className="pointer-events-none absolute inset-0 opacity-35"
         style={{
@@ -65,7 +66,6 @@ export const FloorPlan2DView: React.FC = () => {
         }}
       />
 
-      {/* Transformed Reference Floor Plan Container */}
       <div
         className="relative max-h-full max-w-full rounded-2xl border border-stone-200 bg-white p-2.5 shadow-2xl transition-transform duration-75 sm:p-3"
         style={{
@@ -74,15 +74,14 @@ export const FloorPlan2DView: React.FC = () => {
       >
         <div className="relative">
           <img
-            src={floorPlanImg}
-            alt="Original 2D Architectural Floor Plan"
+            src={property.referenceImage}
+            alt={`Original 2D Architectural Floor Plan — ${property.blockLabel}`}
             draggable={false}
             className="max-h-[68dvh] max-w-[88vw] w-auto rounded-lg object-contain md:max-w-[70vw]"
           />
 
-          {/* Interactive Room Name Overlay Hotspots */}
           {showLabels &&
-            FLOOR_PLAN.rooms.map((room) => (
+            property.rooms.map((room) => (
               <button
                 key={room.id}
                 type="button"
@@ -103,12 +102,11 @@ export const FloorPlan2DView: React.FC = () => {
         </div>
       </div>
 
-      {/* 2D Plan Hint Pill */}
       <div className="pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 max-w-[92%] rounded-full border border-stone-200/80 bg-white/90 px-3 py-1 text-center text-[11px] font-medium text-stone-600 shadow-sm backdrop-blur-md">
         <span className="hidden sm:inline">
-          Scroll to zoom • Drag to pan • Click any room label to focus in 3D
+          {property.blockLabel} Reference Plan • Scroll to zoom • Drag to pan • Click room label for 3D
         </span>
-        <span className="sm:hidden">Drag to pan • Tap any room label</span>
+        <span className="sm:hidden">{property.blockLabel} • Drag to pan • Tap room label</span>
       </div>
     </div>
   );

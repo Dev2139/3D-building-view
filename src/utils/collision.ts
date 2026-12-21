@@ -1,6 +1,6 @@
-import { FLOOR_PLAN, Vec2 } from '../data/floorPlan';
+import { PropertyConfig, Vec2 } from '../types/property';
 
-interface WallSegment2D {
+export interface WallSegment2D {
   ax: number;
   az: number;
   bx: number;
@@ -9,12 +9,15 @@ interface WallSegment2D {
 }
 
 /**
- * Splits walls into solid collidable segments, leaving openings clear when doors are open.
+ * Splits a property's walls into solid collidable segments, leaving openings clear when doors are open.
  */
-export function buildCollisionSegments(openDoors: Record<string, boolean>): WallSegment2D[] {
+export function buildCollisionSegments(
+  property: PropertyConfig,
+  openDoors: Record<string, boolean>
+): WallSegment2D[] {
   const segments: WallSegment2D[] = [];
 
-  for (const wall of FLOOR_PLAN.walls) {
+  for (const wall of property.walls) {
     const dx = wall.end[0] - wall.start[0];
     const dz = wall.end[1] - wall.start[1];
     const len = Math.hypot(dx, dz);
@@ -24,7 +27,6 @@ export function buildCollisionSegments(openDoors: Record<string, boolean>): Wall
     const uz = dz / len;
     const halfThickness = wall.thickness / 2;
 
-    // Sort openings along the wall
     const blockedOpenings = [...wall.openings].sort((a, b) => a.offset - b.offset);
 
     let cursor = 0;
@@ -39,24 +41,15 @@ export function buildCollisionSegments(openDoors: Record<string, boolean>): Wall
         });
       }
 
-      // Windows always block at walkthrough height; closed doors also block; open doors let user pass!
-      const isPassable = (op.type === 'door' || op.type === 'sliding-door') && Boolean(openDoors[op.id]);
-      if (!isPassable && op.type === 'window') {
+      const isPassable =
+        (op.type === 'door' || op.type === 'sliding-door') && Boolean(openDoors[op.id]);
+      if (!isPassable) {
         segments.push({
           ax: wall.start[0] + ux * op.offset,
           az: wall.start[1] + uz * op.offset,
           bx: wall.start[0] + ux * (op.offset + op.width),
           bz: wall.start[1] + uz * (op.offset + op.width),
-          halfThickness,
-        });
-      } else if (!isPassable && (op.type === 'door' || op.type === 'sliding-door')) {
-        // Closed door blocks movement
-        segments.push({
-          ax: wall.start[0] + ux * op.offset,
-          az: wall.start[1] + uz * op.offset,
-          bx: wall.start[0] + ux * (op.offset + op.width),
-          bz: wall.start[1] + uz * (op.offset + op.width),
-          halfThickness: halfThickness * 0.85,
+          halfThickness: op.type === 'window' ? halfThickness : halfThickness * 0.85,
         });
       }
 
@@ -74,8 +67,7 @@ export function buildCollisionSegments(openDoors: Record<string, boolean>): Wall
     }
   }
 
-  // Also keep user inside balcony railings
-  for (const rail of FLOOR_PLAN.railings) {
+  for (const rail of property.railings) {
     segments.push({
       ax: rail.start[0],
       az: rail.start[1],
@@ -89,17 +81,17 @@ export function buildCollisionSegments(openDoors: Record<string, boolean>): Wall
 }
 
 /**
- * Resolves 2D circle vs wall-segment collisions and returns clamped [x, z] position.
+ * Resolves 2D circle vs wall-segment collisions and keeps player within the property's bounding envelope.
  */
 export function resolveWalkthroughCollision(
   pos: Vec2,
   radius: number,
-  segments: WallSegment2D[]
+  segments: WallSegment2D[],
+  boundary: Vec2[]
 ): Vec2 {
   let x = pos[0];
   let z = pos[1];
 
-  // Iterative push-out to cleanly handle corners
   for (let pass = 0; pass < 3; pass++) {
     for (const seg of segments) {
       const vx = seg.bx - seg.ax;
@@ -121,7 +113,6 @@ export function resolveWalkthroughCollision(
           x += (dx / dist) * push;
           z += (dz / dist) * push;
         } else {
-          // Fallback perpendicular push
           const len = Math.sqrt(lenSq);
           x += (-vz / len) * minDist;
           z += (vx / len) * minDist;
@@ -130,9 +121,38 @@ export function resolveWalkthroughCollision(
     }
   }
 
-  // Outer apartment bounds safety clamp
-  x = Math.max(-5.2, Math.min(5.2, x));
-  z = Math.max(-5.0, Math.min(5.2, z));
+  // Compute property outer bounds clamp dynamically
+  let minX = -8;
+  let maxX = 8;
+  let minZ = -8;
+  let maxZ = 8;
+  if (boundary.length > 0) {
+    minX = Math.min(...boundary.map((p) => p[0])) - 0.15;
+    maxX = Math.max(...boundary.map((p) => p[0])) + 0.15;
+    minZ = Math.min(...boundary.map((p) => p[1])) - 0.15;
+    maxZ = Math.max(...boundary.map((p) => p[1])) + 0.15;
+  }
+
+  x = Math.max(minX, Math.min(maxX, x));
+  z = Math.max(minZ, Math.min(maxZ, z));
 
   return [x, z];
+}
+
+/**
+ * Checks whether a 2D point lies inside a polygon (ray-casting).
+ */
+export function isPointInPolygon(point: Vec2, polygon: Vec2[]): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const xi = polygon[i][0];
+    const zi = polygon[i][1];
+    const xj = polygon[j][0];
+    const zj = polygon[j][1];
+    const intersect =
+      zi > point[1] !== zj > point[1] &&
+      point[0] < ((xj - xi) * (point[1] - zi)) / (zj - zi + 1e-9) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
 }

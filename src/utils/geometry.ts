@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Vec2 } from '../data/floorPlan';
+import { Vec2 } from '../types/property';
 
 /**
  * Converts a 2D [x, z] polygon in meters into a THREE.Shape suitable for ShapeGeometry / ExtrudeGeometry.

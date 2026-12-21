@@ -1,126 +1,150 @@
-import React from 'react';
+import React, { useEffect, useMemo } from 'react';
+import * as THREE from 'three';
+import { useThree } from '@react-three/fiber';
 import { ContactShadows, Environment } from '@react-three/drei';
+import { getPropertyById } from '../data/properties';
+import { GRAPHICS_PRESETS, LIGHTING_PRESETS } from '../data/materials';
 import { useApartmentStore } from '../store/useApartmentStore';
-import { useResponsiveBreakpoints } from '../hooks/useMediaQuery';
+
+function kelvinToHex(kelvin: number): string {
+  // Approximate warm-to-cool architectural light tint (2700K..6500K)
+  const t = THREE.MathUtils.clamp((kelvin - 2700) / (6500 - 2700), 0, 1);
+  const warm = new THREE.Color('#ffcc91');
+  const neutral = new THREE.Color('#fff4e4');
+  const cool = new THREE.Color('#eef6ff');
+  if (t < 0.5) {
+    return `#${warm.lerp(neutral, t * 2).getHexString()}`;
+  }
+  return `#${neutral.lerp(cool, (t - 0.5) * 2).getHexString()}`;
+}
 
 export const SceneLighting: React.FC = () => {
-  const lightingMode = useApartmentStore((s) => s.lightingMode);
-  const lightingIntensity = useApartmentStore((s) => s.lightingIntensity);
-  const { isMobile } = useResponsiveBreakpoints();
+  const activePropertyId = useApartmentStore((s) => s.activePropertyId);
+  const graphicsPreset = useApartmentStore((s) => s.graphicsPreset);
+  const exportRequest = useApartmentStore((s) => s.exportRequest);
+  const customization = useApartmentStore(
+    (s) => s.customizationsByProperty[activePropertyId]
+  );
 
-  const isDay = lightingMode === 'day';
-  const mult = lightingIntensity;
-  const shadowSize = isMobile ? 1024 : 2048;
+  const { gl } = useThree();
+  const property = getPropertyById(activePropertyId);
+  const custom = customization ?? property.defaultCustomization;
+  const graphics = GRAPHICS_PRESETS[graphicsPreset];
+
+  const preset =
+    LIGHTING_PRESETS.find((p) => p.id === custom.lightingPreset) ?? LIGHTING_PRESETS[0];
+
+  useEffect(() => {
+    gl.toneMappingExposure = custom.exposure;
+  }, [gl, custom.exposure]);
+
+  // Compute 3D Sun Direction from azimuth & elevation
+  const sunPosition = useMemo<[number, number, number]>(() => {
+    const az = THREE.MathUtils.degToRad(custom.sunAzimuth);
+    const el = THREE.MathUtils.degToRad(custom.sunElevation);
+    const r = 20;
+    return [
+      r * Math.cos(el) * Math.sin(az),
+      Math.max(2, r * Math.sin(el)),
+      r * Math.cos(el) * Math.cos(az),
+    ];
+  }, [custom.sunAzimuth, custom.sunElevation]);
+
+  const interiorTint = useMemo(
+    () => kelvinToHex(custom.colorTemperature),
+    [custom.colorTemperature]
+  );
+
+  // Pick up to 6 key rooms for non-shadow-casting interior lights (performance-aware)
+  const roomLights = useMemo(() => {
+    const priorities = ['living', 'dining', 'kitchen', 'bedroom1', 'bedroom2', 'bedroom3', 'balcony'];
+    return property.rooms
+      .filter((r) => priorities.includes(r.id))
+      .slice(0, 7);
+  }, [property.rooms]);
+
+  const isTransparentExport =
+    exportRequest?.kind === 'transparent-png';
 
   return (
     <>
-      <color attach="background" args={[isDay ? '#edeae4' : '#0f141e']} />
-      <fog attach="fog" args={[isDay ? '#edeae4' : '#0f141e', 24, 52]} />
+      {!isTransparentExport && (
+        <>
+          <color attach="background" args={[preset.skyHex]} />
+          <fog attach="fog" args={[preset.skyHex, 26, 56]} />
+        </>
+      )}
 
-      {/* Base Ambient & Sky-Ground Fill */}
-      <ambientLight intensity={(isDay ? 0.55 : 0.22) * mult} color={isDay ? '#fffdf8' : '#94a3b8'} />
+      <ambientLight intensity={custom.ambientIntensity} color={preset.isNight ? '#94a3b8' : '#fffdf8'} />
       <hemisphereLight
-        intensity={(isDay ? 0.55 : 0.25) * mult}
-        color={isDay ? '#fffaf0' : '#475569'}
-        groundColor={isDay ? '#d6cfc2' : '#1e293b'}
+        intensity={custom.ambientIntensity * 0.95}
+        color={preset.isNight ? '#475569' : '#fffaf0'}
+        groundColor={preset.isNight ? '#1e293b' : '#d6cfc2'}
       />
 
-      {/* Primary Sun / Moon Directional Light */}
+      {/* Single Primary Shadow-Casting Sun/Moon Light */}
       <directionalLight
-        position={isDay ? [11, 16, 10] : [-9, 14, -8]}
-        intensity={(isDay ? 1.55 : 0.45) * mult}
-        color={isDay ? '#fff6e8' : '#a5b4fc'}
+        position={sunPosition}
+        intensity={custom.sunIntensity}
+        color={preset.sunHex}
         castShadow
-        shadow-mapSize-width={shadowSize}
-        shadow-mapSize-height={shadowSize}
+        shadow-mapSize-width={graphics.shadowMapSize}
+        shadow-mapSize-height={graphics.shadowMapSize}
         shadow-camera-near={1}
-        shadow-camera-far={42}
-        shadow-camera-left={-10}
-        shadow-camera-right={10}
-        shadow-camera-top={10}
-        shadow-camera-bottom={-10}
-        shadow-bias={-0.0005}
+        shadow-camera-far={48}
+        shadow-camera-left={-11}
+        shadow-camera-right={11}
+        shadow-camera-top={11}
+        shadow-camera-bottom={-11}
+        shadow-bias={-0.0004}
       />
 
-      {/* Soft Secondary Rim Light */}
+      {/* Soft Counter-Fill Rim Light */}
       <directionalLight
-        position={[-10, 8, -9]}
-        intensity={(isDay ? 0.38 : 0.18) * mult}
-        color={isDay ? '#dbeafe' : '#64748b'}
+        position={[-sunPosition[0] * 0.6, 8, -sunPosition[2] * 0.6]}
+        intensity={preset.isNight ? 0.2 : 0.36}
+        color={preset.isNight ? '#64748b' : '#dbeafe'}
       />
 
-      {/* Warm Architectural Interior Lights */}
-      <pointLight
-        position={[-0.15, 2.75, 3.1]}
-        intensity={(isDay ? 0.25 : 2.8) * mult}
-        distance={9}
-        decay={1.6}
-        color="#ffdba8"
-      />
-      <pointLight
-        position={[1.15, 2.75, 0.35]}
-        intensity={(isDay ? 0.2 : 2.2) * mult}
-        distance={8}
-        decay={1.6}
-        color="#ffe2b8"
-      />
-      <pointLight
-        position={[3.6, 2.75, 0.7]}
-        intensity={(isDay ? 0.25 : 2.4) * mult}
-        distance={7}
-        decay={1.6}
-        color="#fff0d6"
-      />
-      <pointLight
-        position={[-3.05, 2.75, -0.1]}
-        intensity={(isDay ? 0.15 : 2.1) * mult}
-        distance={7}
-        decay={1.6}
-        color="#ffd7a3"
-      />
-      <pointLight
-        position={[1.65, 2.75, -2.8]}
-        intensity={(isDay ? 0.15 : 2.1) * mult}
-        distance={7}
-        decay={1.6}
-        color="#ffd7a3"
-      />
-      <pointLight
-        position={[-3.1, 2.7, -2.55]}
-        intensity={(isDay ? 0.15 : 1.5) * mult}
-        distance={5}
-        decay={1.8}
-        color="#f8fafc"
-      />
-      <pointLight
-        position={[-3.5, 2.4, 3.2]}
-        intensity={(isDay ? 0.05 : 1.4) * mult}
-        distance={6}
-        decay={1.8}
-        color="#ffcf96"
-      />
+      {/* Performance-Aware Interior Room Lights */}
+      {roomLights.map((room) => {
+        const isOn = custom.roomLights[room.id] ?? true;
+        if (!isOn || custom.interiorIntensity <= 0.01) return null;
+        return (
+          <pointLight
+            key={room.id}
+            position={[room.center[0], 2.7, room.center[1]]}
+            intensity={custom.interiorIntensity}
+            distance={9.5}
+            decay={1.65}
+            color={interiorTint}
+          />
+        );
+      })}
 
-      {/* Ground Contact Shadows (adaptive resolution for mobile performance) */}
-      <ContactShadows
-        position={[0, -0.185, 0]}
-        opacity={isDay ? 0.35 : 0.55}
-        scale={22}
-        blur={2.1}
-        far={5}
-        resolution={isMobile ? 256 : 512}
-        color="#1c1917"
-      />
+      {/* Ground Contact Shadows (disabled in Performance preset) */}
+      {graphics.enableContactShadows && (
+        <ContactShadows
+          position={[0, -property.slabThickness - 0.005, 0]}
+          opacity={custom.shadowIntensity}
+          scale={26}
+          blur={2.0}
+          far={5}
+          resolution={graphics.contactShadowsRes}
+          color="#1c1917"
+        />
+      )}
 
-      {/* Procedural Studio Environment Reflections */}
-      <Environment resolution={isMobile ? 64 : 128} frames={1}>
-        <color attach="background" args={[isDay ? '#f3efe8' : '#111827']} />
-        <mesh position={[0, 8, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[20, 20]} />
-          <meshBasicMaterial color={isDay ? '#ffffff' : '#334155'} />
+      {/* Procedural Architectural Studio IBL Reflections */}
+      <Environment resolution={graphicsPreset === 'ultra' ? 256 : 128} frames={1}>
+        <color attach="background" args={[preset.isNight ? '#111827' : '#f3efe8']} />
+        <mesh position={[0, 9, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[24, 24]} />
+          <meshBasicMaterial color={preset.isNight ? '#334155' : '#ffffff'} />
         </mesh>
-        <mesh position={[10, 3, 6]} rotation={[0, -Math.PI / 2, 0]}>
-          <planeGeometry args={[12, 8]} />
-          <meshBasicMaterial color={isDay ? '#fff5e4' : '#475569'} />
+        <mesh position={[12, 4, 6]} rotation={[0, -Math.PI / 2, 0]}>
+          <planeGeometry args={[14, 9]} />
+          <meshBasicMaterial color={preset.isNight ? '#475569' : '#fff5e4'} />
         </mesh>
       </Environment>
     </>

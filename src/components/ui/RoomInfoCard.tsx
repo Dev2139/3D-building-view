@@ -1,23 +1,32 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, DoorOpen, Ruler, X } from 'lucide-react';
-import { FLOOR_PLAN } from '../../data/floorPlan';
+import { getPropertyById } from '../../data/properties';
 import { useApartmentStore } from '../../store/useApartmentStore';
 
 export const RoomInfoCard: React.FC = () => {
+  const activePropertyId = useApartmentStore((s) => s.activePropertyId);
   const selectedRoomId = useApartmentStore((s) => s.selectedRoomId);
+  const selectedObjectId = useApartmentStore((s) => s.selectedObjectId);
   const hoveredRoomId = useApartmentStore((s) => s.hoveredRoomId);
   const selectRoom = useApartmentStore((s) => s.selectRoom);
   const viewMode = useApartmentStore((s) => s.viewMode);
 
-  const selectedRoom = FLOOR_PLAN.rooms.find((r) => r.id === selectedRoomId);
-  const hoveredRoom = FLOOR_PLAN.rooms.find((r) => r.id === hoveredRoomId);
+  const property = getPropertyById(activePropertyId);
+  const selectedRoom = property.rooms.find((r) => r.id === selectedRoomId);
+  const hoveredRoom = property.rooms.find((r) => r.id === hoveredRoomId);
 
-  if (viewMode === 'walkthrough' || viewMode === 'plan2d') return null;
+  if (
+    viewMode === 'walkthrough' ||
+    viewMode === 'plan2d' ||
+    viewMode === 'cinematic' ||
+    selectedObjectId
+  ) {
+    return null;
+  }
 
   return (
     <>
-      {/* Hover Room Name Pill (scoped inside ViewportContainer) */}
       <AnimatePresence>
         {hoveredRoom && hoveredRoom.id !== selectedRoomId && (
           <motion.div
@@ -34,7 +43,6 @@ export const RoomInfoCard: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Selected Room Focus Info Card */}
       <AnimatePresence>
         {selectedRoom && (
           <motion.div
@@ -59,7 +67,7 @@ export const RoomInfoCard: React.FC = () => {
                   </span>
                   <span>•</span>
                   <span>
-                    {selectedRoom.areaSqFt} sq ft ({selectedRoom.areaSqM.toFixed(1)} m²)
+                    ≈ {selectedRoom.areaSqFt} sq ft ({selectedRoom.areaSqM.toFixed(1)} m²)
                   </span>
                 </div>
               </div>
@@ -94,7 +102,7 @@ export const RoomInfoCard: React.FC = () => {
             <div className="mt-2.5 hidden items-center justify-between border-t border-stone-200/70 pt-2 text-[10px] text-stone-400 sm:flex">
               <span className="flex items-center gap-1">
                 <DoorOpen className="h-3 w-3" />
-                Tip: Click any door in 3D to open or close it
+                Click doors to swing inward • Click furniture to customize/move
               </span>
             </div>
           </motion.div>

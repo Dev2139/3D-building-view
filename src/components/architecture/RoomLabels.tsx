@@ -1,9 +1,9 @@
 import React from 'react';
 import { Html } from '@react-three/drei';
-import { FLOOR_PLAN } from '../../data/floorPlan';
+import { PropertyConfig } from '../../types/property';
 import { useApartmentStore } from '../../store/useApartmentStore';
 
-export const RoomLabels: React.FC = () => {
+export const RoomLabels: React.FC<{ property: PropertyConfig }> = ({ property }) => {
   const showLabels = useApartmentStore((s) => s.showLabels);
   const viewMode = useApartmentStore((s) => s.viewMode);
   const selectedRoomId = useApartmentStore((s) => s.selectedRoomId);
@@ -12,26 +12,32 @@ export const RoomLabels: React.FC = () => {
   const activeDrawer = useApartmentStore((s) => s.activeDrawer);
   const viewportSize = useApartmentStore((s) => s.viewportSize);
 
-  if (!showLabels || viewMode === 'walkthrough' || viewMode === 'plan2d' || activeDrawer !== 'none') {
+  if (
+    !showLabels ||
+    viewMode === 'walkthrough' ||
+    viewMode === 'plan2d' ||
+    viewMode === 'cinematic' ||
+    activeDrawer !== 'none'
+  ) {
     return null;
   }
 
   const isCompact = viewportSize.width < 640 || viewportSize.height < 380;
-  const distanceFactor = isCompact ? 18 : 12;
+  const distanceFactor = isCompact ? 19 : 13;
 
   return (
     <group>
-      {FLOOR_PLAN.rooms.map((room) => {
+      {property.rooms.map((room) => {
         const isSelected = selectedRoomId === room.id;
         const isHovered = hoveredRoomId === room.id;
-        const yPos = viewMode === 'top' ? 0.4 : 1.75;
+        const yPos = viewMode === 'top' ? 0.45 : 1.85;
 
         return (
           <Html
             key={room.id}
             position={[room.center[0], yPos, room.center[1]]}
             center
-            distanceFactor={distanceFactor}
+            distanceFactor={viewMode === 'top' ? undefined : distanceFactor}
             zIndexRange={[8, 0]}
           >
             <button

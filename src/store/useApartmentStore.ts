@@ -1,121 +1,194 @@
 import { create } from 'zustand';
-import { FloorMaterialType, RoomCategory } from '../data/floorPlan';
+import {
+  CameraBookmark,
+  CutawayMode,
+  FurnitureConfig,
+  FurnitureModification,
+  GraphicsPresetId,
+  InteriorThemeId,
+  LightingPresetId,
+  PropertyCustomization,
+  RoomCategory,
+  Vec3,
+  ViewMode,
+} from '../types/property';
+import {
+  createDefaultCustomization,
+  detectDefaultGraphicsPreset,
+  INTERIOR_THEMES,
+  LIGHTING_PRESETS,
+} from '../data/materials';
+import { DEFAULT_PROPERTY_ID, getPropertyById, PROPERTIES } from '../data/properties';
+import {
+  clearPropertyProject,
+  loadGlobalPrefs,
+  loadPropertyProject,
+  SavedPropertyProject,
+  saveGlobalPrefs,
+  savePropertyProject,
+} from '../utils/storage';
 
-export type ViewMode = 'isometric' | 'top' | 'plan2d' | 'walkthrough';
-export type ActiveOverlayPanel = 'none' | 'spaces' | 'settings' | 'more';
+export type ActiveOverlayPanel = 'none' | 'spaces' | 'settings' | 'more' | 'inspector';
 export type SettingsSheetSnap = 'collapsed' | 'medium' | 'expanded';
+export type StudioTab = 'materials' | 'themes' | 'lighting' | 'camera' | 'export';
+export type TransformMode = 'translate' | 'rotate' | 'scale';
 
-export interface WallColorOption {
-  id: string;
-  name: string;
-  hex: string;
+export interface ExportRequest {
+  tick: number;
+  kind: 'png' | 'jpeg' | 'transparent-png' | 'glb' | 'json';
+  width: number;
+  height: number;
 }
 
-export interface FloorStyleOption {
-  id: string;
-  name: string;
-  livingFloor: FloorMaterialType;
-  bedroomFloor: FloorMaterialType;
-  swatch: string;
+interface HistorySnapshot {
+  customization: PropertyCustomization;
+  furnitureMods: Record<string, FurnitureModification>;
+  addedFurniture: FurnitureConfig[];
 }
 
-export const WALL_COLOR_OPTIONS: WallColorOption[] = [
-  { id: 'warm-white', name: 'Warm Chalk', hex: '#f4efe6' },
-  { id: 'alabaster', name: 'Alabaster', hex: '#f8f6f2' },
-  { id: 'greige', name: 'Soft Greige', hex: '#e4ddd2' },
-  { id: 'sage-mist', name: 'Sage Mist', hex: '#dde4dc' },
-  { id: 'sandstone', name: 'Sandstone', hex: '#ebe0cf' },
-  { id: 'slate-wash', name: 'Cool Slate', hex: '#e3e7ea' },
-];
+function buildInitialPropertyStates() {
+  const customizations: Record<string, PropertyCustomization> = {};
+  const furnitureMods: Record<string, Record<string, FurnitureModification>> = {};
+  const addedFurniture: Record<string, FurnitureConfig[]> = {};
+  const bookmarks: Record<string, CameraBookmark[]> = {};
 
-export const FLOOR_STYLE_OPTIONS: FloorStyleOption[] = [
-  {
-    id: 'signature',
-    name: 'Marble + Oak',
-    livingFloor: 'marble-beige',
-    bedroomFloor: 'wood-oak',
-    swatch: '#d9cfc0',
-  },
-  {
-    id: 'all-oak',
-    name: 'Natural Oak',
-    livingFloor: 'wood-oak',
-    bedroomFloor: 'wood-oak',
-    swatch: '#c8ab86',
-  },
-  {
-    id: 'walnut-luxury',
-    name: 'Marble + Walnut',
-    livingFloor: 'marble-beige',
-    bedroomFloor: 'wood-walnut',
-    swatch: '#7c5b41',
-  },
-  {
-    id: 'modern-terrazzo',
-    name: 'Terrazzo + Oak',
-    livingFloor: 'terrazzo',
-    bedroomFloor: 'wood-oak',
-    swatch: '#cbc8c2',
-  },
-];
+  for (const prop of PROPERTIES) {
+    const saved = loadPropertyProject(prop.id);
+    customizations[prop.id] = saved?.customization
+      ? { ...createDefaultCustomization(), ...saved.customization }
+      : { ...prop.defaultCustomization };
+    furnitureMods[prop.id] = saved?.furnitureMods ?? {};
+    addedFurniture[prop.id] = saved?.addedFurniture ?? [];
+    bookmarks[prop.id] = saved?.bookmarks ?? [];
+  }
+
+  return { customizations, furnitureMods, addedFurniture, bookmarks };
+}
+
+const initialGlobal = loadGlobalPrefs();
+const initialPropData = buildInitialPropertyStates();
 
 interface ApartmentState {
+  activePropertyId: string;
+  isSwitchingProperty: boolean;
   viewMode: ViewMode;
   selectedRoomId: string | null;
   hoveredRoomId: string | null;
+  selectedObjectId: string | null;
+  transformMode: TransformMode;
+  gridSnap: boolean;
   openDoors: Record<string, boolean>;
 
-  // Visibility toggles
+  // Visibility & Cutaway
   showFurniture: boolean;
   showWalls: boolean;
   showCeiling: boolean;
   showLabels: boolean;
-  smartWallCutaway: boolean;
+  cutawayMode: CutawayMode;
   autoRotate: boolean;
 
-  // Materials & Lighting
-  wallColor: string;
-  floorStyleId: string;
-  lightingMode: 'day' | 'night';
-  lightingIntensity: number;
+  // Graphics & Rendering
+  graphicsPreset: GraphicsPresetId;
+  studioTab: StudioTab;
 
-  // Camera action pulses
+  // Per-property customizations & furniture modifications
+  customizationsByProperty: Record<string, PropertyCustomization>;
+  furnitureModsByProperty: Record<string, Record<string, FurnitureModification>>;
+  addedFurnitureByProperty: Record<string, FurnitureConfig[]>;
+  bookmarksByProperty: Record<string, CameraBookmark[]>;
+
+  // Undo/Redo stacks for active property
+  undoStack: HistorySnapshot[];
+  redoStack: HistorySnapshot[];
+
+  // Walkthrough & Cinematic Tour
+  walkSpeed: number;
+  walkPlayerPos: Vec3;
+  walkPlayerYaw: number;
+  cinematicPlaying: boolean;
+  cinematicIndex: number;
+  cinematicSpeed: number;
+
+  // Measurement tool
+  measurementPoints: Vec3[];
+  measurementUnit: 'm' | 'ft';
+  showWallLengths: boolean;
+
+  // Camera action pulses & custom camera bookmark jump
   cameraResetTick: number;
   zoomStepRequest: { delta: number; tick: number } | null;
-  screenshotTick: number;
+  customCameraTarget: { position: Vec3; target: Vec3; tick: number } | null;
+  saveBookmarkRequestTick: number;
+  exportRequest: ExportRequest | null;
 
-  // Responsive UI panels:
-  // - Desktop (>=1280px): independent collapsible left & right columns
-  // - Tablet/Mobile (<1280px): mutually exclusive drawer / bottom sheet
+  // Responsive UI state
   leftSidebarOpen: boolean;
   rightPanelOpen: boolean;
   activeDrawer: ActiveOverlayPanel;
   settingsSheetSnap: SettingsSheetSnap;
   viewportSize: { width: number; height: number };
+  propertyPickerOpen: boolean;
+  compareOpen: boolean;
 
   // Mobile walkthrough virtual joystick
   mobileMoveInput: { x: number; y: number };
   mobileLookDelta: { dx: number; dy: number; tick: number };
 
   // Actions
+  switchProperty: (propertyId: string) => void;
   setViewMode: (mode: ViewMode) => void;
   selectRoom: (roomId: string | null) => void;
   selectCategory: (category: RoomCategory) => void;
   setHoveredRoom: (roomId: string | null) => void;
+  selectObject: (objectId: string | null) => void;
+  setTransformMode: (mode: TransformMode) => void;
+  setGridSnap: (snap: boolean) => void;
   toggleDoor: (doorId: string) => void;
+
   setShowFurniture: (show: boolean) => void;
   setShowWalls: (show: boolean) => void;
   setShowCeiling: (show: boolean) => void;
   setShowLabels: (show: boolean) => void;
-  setSmartWallCutaway: (enabled: boolean) => void;
+  setCutawayMode: (mode: CutawayMode) => void;
   setAutoRotate: (enabled: boolean) => void;
-  setWallColor: (hex: string) => void;
-  setFloorStyleId: (id: string) => void;
-  setLightingMode: (mode: 'day' | 'night') => void;
-  setLightingIntensity: (val: number) => void;
+  setGraphicsPreset: (preset: GraphicsPresetId) => void;
+  setStudioTab: (tab: StudioTab) => void;
+
+  updateCustomization: (patch: Partial<PropertyCustomization>, recordHistory?: boolean) => void;
+  applyTheme: (themeId: InteriorThemeId) => void;
+  applyLightingPreset: (presetId: LightingPresetId) => void;
+  toggleRoomLight: (roomId: string) => void;
+  restoreDefaultDesign: () => void;
+
+  modifyFurniture: (id: string, patch: FurnitureModification, recordHistory?: boolean) => void;
+  duplicateFurniture: (id: string) => void;
+  deleteFurniture: (id: string) => void;
+  resetFurnitureObject: (id: string) => void;
+  undo: () => void;
+  redo: () => void;
+
+  setWalkSpeed: (speed: number) => void;
+  setWalkPlayerPose: (pos: Vec3, yaw: number) => void;
+  setCinematicPlaying: (playing: boolean) => void;
+  setCinematicIndex: (idx: number) => void;
+  setCinematicSpeed: (speed: number) => void;
+
+  addMeasurementPoint: (pt: Vec3) => void;
+  clearMeasurementPoints: () => void;
+  setMeasurementUnit: (unit: 'm' | 'ft') => void;
+  setShowWallLengths: (show: boolean) => void;
+
   triggerCameraReset: () => void;
   triggerZoom: (delta: number) => void;
-  triggerScreenshot: () => void;
+  jumpToBookmark: (bookmark: CameraBookmark) => void;
+  requestSaveBookmark: () => void;
+  addCameraBookmark: (name: string, position: Vec3, target: Vec3) => void;
+  deleteCameraBookmark: (id: string) => void;
+  triggerExport: (req: Omit<ExportRequest, 'tick'>) => void;
+
+  saveProjectNow: () => void;
+  importProjectJson: (data: SavedPropertyProject) => void;
+
   setLeftSidebarOpen: (open: boolean) => void;
   setRightPanelOpen: (open: boolean) => void;
   setActiveDrawer: (panel: ActiveOverlayPanel) => void;
@@ -123,87 +196,160 @@ interface ApartmentState {
   closeAllDrawers: () => void;
   setSettingsSheetSnap: (snap: SettingsSheetSnap) => void;
   setViewportSize: (width: number, height: number) => void;
+  setPropertyPickerOpen: (open: boolean) => void;
+  setCompareOpen: (open: boolean) => void;
   setMobileMoveInput: (x: number, y: number) => void;
   addMobileLookDelta: (dx: number, dy: number) => void;
 }
 
-const CATEGORY_DEFAULT_ROOM: Record<RoomCategory, string> = {
-  living: 'living',
-  bedroom1: 'bedroom1',
-  bedroom2: 'bedroom2',
-  kitchen: 'kitchen',
-  dining: 'dining',
-  bathrooms: 'bathroom1',
-  balcony: 'balcony',
-  utility: 'passage',
-};
+function persistActiveProperty(state: ApartmentState) {
+  const id = state.activePropertyId;
+  savePropertyProject(id, {
+    customization: state.customizationsByProperty[id],
+    furnitureMods: state.furnitureModsByProperty[id] ?? {},
+    addedFurniture: state.addedFurnitureByProperty[id] ?? [],
+    bookmarks: state.bookmarksByProperty[id] ?? [],
+    savedAt: new Date().toISOString(),
+  });
+}
 
-export const useApartmentStore = create<ApartmentState>((set) => ({
+function snapshotOf(state: ApartmentState): HistorySnapshot {
+  const id = state.activePropertyId;
+  return {
+    customization: structuredClone(state.customizationsByProperty[id]),
+    furnitureMods: structuredClone(state.furnitureModsByProperty[id] ?? {}),
+    addedFurniture: structuredClone(state.addedFurnitureByProperty[id] ?? []),
+  };
+}
+
+export const useApartmentStore = create<ApartmentState>((set, get) => ({
+  activePropertyId: initialGlobal?.activePropertyId ?? DEFAULT_PROPERTY_ID,
+  isSwitchingProperty: false,
   viewMode: 'isometric',
   selectedRoomId: null,
   hoveredRoomId: null,
+  selectedObjectId: null,
+  transformMode: 'translate',
+  gridSnap: true,
   openDoors: {},
 
   showFurniture: true,
   showWalls: true,
   showCeiling: false,
   showLabels: true,
-  smartWallCutaway: true,
+  cutawayMode: 'smart-transparent',
   autoRotate: false,
 
-  wallColor: WALL_COLOR_OPTIONS[0].hex,
-  floorStyleId: FLOOR_STYLE_OPTIONS[0].id,
-  lightingMode: 'day',
-  lightingIntensity: 1.0,
+  graphicsPreset: initialGlobal?.graphicsPreset ?? detectDefaultGraphicsPreset(),
+  studioTab: 'materials',
+
+  customizationsByProperty: initialPropData.customizations,
+  furnitureModsByProperty: initialPropData.furnitureMods,
+  addedFurnitureByProperty: initialPropData.addedFurniture,
+  bookmarksByProperty: initialPropData.bookmarks,
+
+  undoStack: [],
+  redoStack: [],
+
+  walkSpeed: 3.2,
+  walkPlayerPos: getPropertyById(initialGlobal?.activePropertyId ?? DEFAULT_PROPERTY_ID).walkthroughSpawn.position,
+  walkPlayerYaw: getPropertyById(initialGlobal?.activePropertyId ?? DEFAULT_PROPERTY_ID).walkthroughSpawn.yaw,
+  cinematicPlaying: false,
+  cinematicIndex: 0,
+  cinematicSpeed: 1.0,
+
+  measurementPoints: [],
+  measurementUnit: 'ft',
+  showWallLengths: false,
 
   cameraResetTick: 0,
   zoomStepRequest: null,
-  screenshotTick: 0,
+  customCameraTarget: null,
+  saveBookmarkRequestTick: 0,
+  exportRequest: null,
 
   leftSidebarOpen: true,
   rightPanelOpen: true,
   activeDrawer: 'none',
   settingsSheetSnap: 'medium',
   viewportSize: { width: 1280, height: 720 },
+  propertyPickerOpen: false,
+  compareOpen: false,
 
   mobileMoveInput: { x: 0, y: 0 },
   mobileLookDelta: { dx: 0, dy: 0, tick: 0 },
 
+  switchProperty: (propertyId) => {
+    const prop = getPropertyById(propertyId);
+    set({ isSwitchingProperty: true });
+    saveGlobalPrefs({ activePropertyId: prop.id, graphicsPreset: get().graphicsPreset });
+
+    setTimeout(() => {
+      set((state) => ({
+        activePropertyId: prop.id,
+        isSwitchingProperty: false,
+        selectedRoomId: null,
+        hoveredRoomId: null,
+        selectedObjectId: null,
+        openDoors: {},
+        measurementPoints: [],
+        cinematicPlaying: false,
+        cinematicIndex: 0,
+        undoStack: [],
+        redoStack: [],
+        walkPlayerPos: prop.walkthroughSpawn.position,
+        walkPlayerYaw: prop.walkthroughSpawn.yaw,
+        cameraResetTick: state.cameraResetTick + 1,
+        propertyPickerOpen: false,
+      }));
+    }, 180);
+  },
+
   setViewMode: (mode) =>
     set((state) => ({
       viewMode: mode,
-      selectedRoomId: mode === 'walkthrough' ? null : state.selectedRoomId,
+      selectedRoomId: mode === 'walkthrough' || mode === 'cinematic' ? null : state.selectedRoomId,
+      selectedObjectId: mode === 'walkthrough' || mode === 'cinematic' || mode === 'measurement' ? null : state.selectedObjectId,
       showCeiling:
         mode === 'walkthrough'
           ? true
-          : mode === 'isometric' || mode === 'top'
+          : mode === 'isometric' || mode === 'top' || mode === 'dollhouse' || mode === 'exploded'
           ? false
           : state.showCeiling,
       autoRotate: mode === 'isometric' ? state.autoRotate : false,
-      activeDrawer: mode === 'walkthrough' ? 'none' : state.activeDrawer,
+      cinematicPlaying: mode === 'cinematic',
+      cinematicIndex: mode === 'cinematic' ? 0 : state.cinematicIndex,
+      activeDrawer: mode === 'walkthrough' || mode === 'cinematic' ? 'none' : state.activeDrawer,
     })),
 
   selectRoom: (roomId) =>
     set((state) => ({
       selectedRoomId: roomId,
       viewMode:
-        roomId && (state.viewMode === 'plan2d' || state.viewMode === 'walkthrough')
+        roomId && (state.viewMode === 'plan2d' || state.viewMode === 'walkthrough' || state.viewMode === 'cinematic')
           ? 'isometric'
           : state.viewMode,
       autoRotate: false,
     })),
 
-  selectCategory: (category) =>
-    set((state) => ({
-      selectedRoomId: CATEGORY_DEFAULT_ROOM[category],
-      viewMode:
-        state.viewMode === 'plan2d' || state.viewMode === 'walkthrough'
-          ? 'isometric'
-          : state.viewMode,
-      autoRotate: false,
-    })),
+  selectCategory: (category) => {
+    const prop = getPropertyById(get().activePropertyId);
+    const match = prop.rooms.find((r) => r.category === category);
+    if (match) {
+      get().selectRoom(match.id);
+    }
+  },
 
   setHoveredRoom: (roomId) => set({ hoveredRoomId: roomId }),
+
+  selectObject: (objectId) =>
+    set((state) => ({
+      selectedObjectId: objectId,
+      autoRotate: objectId ? false : state.autoRotate,
+    })),
+
+  setTransformMode: (transformMode) => set({ transformMode }),
+  setGridSnap: (gridSnap) => set({ gridSnap }),
 
   toggleDoor: (doorId) =>
     set((state) => ({
@@ -217,16 +363,300 @@ export const useApartmentStore = create<ApartmentState>((set) => ({
   setShowWalls: (showWalls) => set({ showWalls }),
   setShowCeiling: (showCeiling) => set({ showCeiling }),
   setShowLabels: (showLabels) => set({ showLabels }),
-  setSmartWallCutaway: (smartWallCutaway) => set({ smartWallCutaway }),
+  setCutawayMode: (cutawayMode) => set({ cutawayMode }),
   setAutoRotate: (autoRotate) => set({ autoRotate }),
-  setWallColor: (wallColor) => set({ wallColor }),
-  setFloorStyleId: (floorStyleId) => set({ floorStyleId }),
-  setLightingMode: (lightingMode) => set({ lightingMode }),
-  setLightingIntensity: (lightingIntensity) => set({ lightingIntensity }),
+
+  setGraphicsPreset: (graphicsPreset) => {
+    saveGlobalPrefs({ activePropertyId: get().activePropertyId, graphicsPreset });
+    set({ graphicsPreset });
+  },
+
+  setStudioTab: (studioTab) => set({ studioTab }),
+
+  updateCustomization: (patch, recordHistory = true) => {
+    set((state) => {
+      const id = state.activePropertyId;
+      const undoStack = recordHistory
+        ? [...state.undoStack.slice(-19), snapshotOf(state)]
+        : state.undoStack;
+      const next: ApartmentState = {
+        ...state,
+        undoStack,
+        redoStack: recordHistory ? [] : state.redoStack,
+        customizationsByProperty: {
+          ...state.customizationsByProperty,
+          [id]: {
+            ...state.customizationsByProperty[id],
+            ...patch,
+          },
+        },
+      };
+      persistActiveProperty(next);
+      return next;
+    });
+  },
+
+  applyTheme: (themeId) => {
+    const theme = INTERIOR_THEMES.find((t) => t.id === themeId);
+    if (!theme) return;
+    get().updateCustomization({
+      themeId,
+      roomWallMaterials: {},
+      roomFloorMaterials: {},
+      ...theme.patch,
+    });
+  },
+
+  applyLightingPreset: (presetId) => {
+    const preset = LIGHTING_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    get().updateCustomization({
+      lightingPreset: preset.id,
+      sunAzimuth: preset.sunAzimuth,
+      sunElevation: preset.sunElevation,
+      sunIntensity: preset.sunIntensity,
+      ambientIntensity: preset.ambientIntensity,
+      interiorIntensity: preset.interiorIntensity,
+      shadowIntensity: preset.shadowIntensity,
+      exposure: preset.exposure,
+      colorTemperature: preset.colorTemperature,
+    });
+  },
+
+  toggleRoomLight: (roomId) => {
+    const current = get().customizationsByProperty[get().activePropertyId]?.roomLights ?? {};
+    const isCurrentlyOn = current[roomId] ?? true;
+    get().updateCustomization(
+      {
+        roomLights: {
+          ...current,
+          [roomId]: !isCurrentlyOn,
+        },
+      },
+      false
+    );
+  },
+
+  restoreDefaultDesign: () => {
+    const id = get().activePropertyId;
+    const prop = getPropertyById(id);
+    clearPropertyProject(id);
+    set((state) => ({
+      undoStack: [...state.undoStack.slice(-19), snapshotOf(state)],
+      redoStack: [],
+      customizationsByProperty: {
+        ...state.customizationsByProperty,
+        [id]: { ...prop.defaultCustomization },
+      },
+      furnitureModsByProperty: {
+        ...state.furnitureModsByProperty,
+        [id]: {},
+      },
+      addedFurnitureByProperty: {
+        ...state.addedFurnitureByProperty,
+        [id]: [],
+      },
+      selectedObjectId: null,
+    }));
+  },
+
+  modifyFurniture: (objId, patch, recordHistory = true) => {
+    set((state) => {
+      const propId = state.activePropertyId;
+      const undoStack = recordHistory
+        ? [...state.undoStack.slice(-19), snapshotOf(state)]
+        : state.undoStack;
+      const prevMods = state.furnitureModsByProperty[propId] ?? {};
+      const next: ApartmentState = {
+        ...state,
+        undoStack,
+        redoStack: recordHistory ? [] : state.redoStack,
+        furnitureModsByProperty: {
+          ...state.furnitureModsByProperty,
+          [propId]: {
+            ...prevMods,
+            [objId]: {
+              ...prevMods[objId],
+              ...patch,
+            },
+          },
+        },
+      };
+      persistActiveProperty(next);
+      return next;
+    });
+  },
+
+  duplicateFurniture: (objId) => {
+    const state = get();
+    const prop = getPropertyById(state.activePropertyId);
+    const allItems = [
+      ...prop.furniture,
+      ...(state.addedFurnitureByProperty[prop.id] ?? []),
+    ];
+    const source = allItems.find((f) => f.id === objId);
+    if (!source) return;
+
+    const mod = state.furnitureModsByProperty[prop.id]?.[objId];
+    const basePos = mod?.position ?? source.position;
+    const newId = `${source.id}_copy_${Date.now().toString(36)}`;
+    const copy: FurnitureConfig = {
+      ...source,
+      id: newId,
+      name: `${source.name} (Copy)`,
+      position: [basePos[0] + 0.45, basePos[1], basePos[2] + 0.45],
+      rotationY: mod?.rotationY ?? source.rotationY,
+      scale: mod?.scale ?? source.scale,
+      color: mod?.color ?? source.color,
+      materialId: mod?.materialId ?? source.materialId,
+      duplicable: true,
+      deletable: true,
+    };
+
+    set((s) => {
+      const next: ApartmentState = {
+        ...s,
+        undoStack: [...s.undoStack.slice(-19), snapshotOf(s)],
+        redoStack: [],
+        selectedObjectId: newId,
+        addedFurnitureByProperty: {
+          ...s.addedFurnitureByProperty,
+          [prop.id]: [...(s.addedFurnitureByProperty[prop.id] ?? []), copy],
+        },
+      };
+      persistActiveProperty(next);
+      return next;
+    });
+  },
+
+  deleteFurniture: (objId) => {
+    const state = get();
+    const propId = state.activePropertyId;
+    const isAdded = (state.addedFurnitureByProperty[propId] ?? []).some((f) => f.id === objId);
+
+    set((s) => {
+      const next: ApartmentState = {
+        ...s,
+        undoStack: [...s.undoStack.slice(-19), snapshotOf(s)],
+        redoStack: [],
+        selectedObjectId: s.selectedObjectId === objId ? null : s.selectedObjectId,
+        addedFurnitureByProperty: isAdded
+          ? {
+              ...s.addedFurnitureByProperty,
+              [propId]: (s.addedFurnitureByProperty[propId] ?? []).filter((f) => f.id !== objId),
+            }
+          : s.addedFurnitureByProperty,
+        furnitureModsByProperty: isAdded
+          ? s.furnitureModsByProperty
+          : {
+              ...s.furnitureModsByProperty,
+              [propId]: {
+                ...(s.furnitureModsByProperty[propId] ?? {}),
+                [objId]: {
+                  ...(s.furnitureModsByProperty[propId]?.[objId] ?? {}),
+                  hidden: true,
+                },
+              },
+            },
+      };
+      persistActiveProperty(next);
+      return next;
+    });
+  },
+
+  resetFurnitureObject: (objId) => {
+    const propId = get().activePropertyId;
+    set((s) => {
+      const prevMods = { ...(s.furnitureModsByProperty[propId] ?? {}) };
+      delete prevMods[objId];
+      const next: ApartmentState = {
+        ...s,
+        undoStack: [...s.undoStack.slice(-19), snapshotOf(s)],
+        redoStack: [],
+        furnitureModsByProperty: {
+          ...s.furnitureModsByProperty,
+          [propId]: prevMods,
+        },
+      };
+      persistActiveProperty(next);
+      return next;
+    });
+  },
+
+  undo: () => {
+    set((s) => {
+      if (s.undoStack.length === 0) return s;
+      const propId = s.activePropertyId;
+      const target = s.undoStack[s.undoStack.length - 1];
+      const currentSnap = snapshotOf(s);
+      const next: ApartmentState = {
+        ...s,
+        undoStack: s.undoStack.slice(0, -1),
+        redoStack: [...s.redoStack, currentSnap],
+        customizationsByProperty: {
+          ...s.customizationsByProperty,
+          [propId]: target.customization,
+        },
+        furnitureModsByProperty: {
+          ...s.furnitureModsByProperty,
+          [propId]: target.furnitureMods,
+        },
+        addedFurnitureByProperty: {
+          ...s.addedFurnitureByProperty,
+          [propId]: target.addedFurniture,
+        },
+      };
+      persistActiveProperty(next);
+      return next;
+    });
+  },
+
+  redo: () => {
+    set((s) => {
+      if (s.redoStack.length === 0) return s;
+      const propId = s.activePropertyId;
+      const target = s.redoStack[s.redoStack.length - 1];
+      const currentSnap = snapshotOf(s);
+      const next: ApartmentState = {
+        ...s,
+        redoStack: s.redoStack.slice(0, -1),
+        undoStack: [...s.undoStack, currentSnap],
+        customizationsByProperty: {
+          ...s.customizationsByProperty,
+          [propId]: target.customization,
+        },
+        furnitureModsByProperty: {
+          ...s.furnitureModsByProperty,
+          [propId]: target.furnitureMods,
+        },
+        addedFurnitureByProperty: {
+          ...s.addedFurnitureByProperty,
+          [propId]: target.addedFurniture,
+        },
+      };
+      persistActiveProperty(next);
+      return next;
+    });
+  },
+
+  setWalkSpeed: (walkSpeed) => set({ walkSpeed }),
+  setWalkPlayerPose: (walkPlayerPos, walkPlayerYaw) => set({ walkPlayerPos, walkPlayerYaw }),
+  setCinematicPlaying: (cinematicPlaying) => set({ cinematicPlaying }),
+  setCinematicIndex: (cinematicIndex) => set({ cinematicIndex }),
+  setCinematicSpeed: (cinematicSpeed) => set({ cinematicSpeed }),
+
+  addMeasurementPoint: (pt) =>
+    set((s) => ({
+      measurementPoints: s.measurementPoints.length >= 2 ? [pt] : [...s.measurementPoints, pt],
+    })),
+  clearMeasurementPoints: () => set({ measurementPoints: [] }),
+  setMeasurementUnit: (measurementUnit) => set({ measurementUnit }),
+  setShowWallLengths: (showWallLengths) => set({ showWallLengths }),
 
   triggerCameraReset: () =>
     set((state) => ({
       selectedRoomId: null,
+      selectedObjectId: null,
       autoRotate: false,
       cameraResetTick: state.cameraResetTick + 1,
     })),
@@ -236,10 +666,95 @@ export const useApartmentStore = create<ApartmentState>((set) => ({
       zoomStepRequest: { delta, tick: (state.zoomStepRequest?.tick ?? 0) + 1 },
     })),
 
-  triggerScreenshot: () =>
+  jumpToBookmark: (bookmark) =>
     set((state) => ({
-      screenshotTick: state.screenshotTick + 1,
+      viewMode: 'isometric',
+      selectedRoomId: null,
+      autoRotate: false,
+      customCameraTarget: {
+        position: bookmark.position,
+        target: bookmark.target,
+        tick: (state.customCameraTarget?.tick ?? 0) + 1,
+      },
     })),
+
+  requestSaveBookmark: () =>
+    set((s) => ({ saveBookmarkRequestTick: s.saveBookmarkRequestTick + 1 })),
+
+  addCameraBookmark: (name, position, target) => {
+    set((s) => {
+      const propId = s.activePropertyId;
+      const bm: CameraBookmark = {
+        id: `bm_${Date.now().toString(36)}`,
+        name,
+        position,
+        target,
+      };
+      const next: ApartmentState = {
+        ...s,
+        bookmarksByProperty: {
+          ...s.bookmarksByProperty,
+          [propId]: [...(s.bookmarksByProperty[propId] ?? []), bm],
+        },
+      };
+      persistActiveProperty(next);
+      return next;
+    });
+  },
+
+  deleteCameraBookmark: (id) => {
+    set((s) => {
+      const propId = s.activePropertyId;
+      const next: ApartmentState = {
+        ...s,
+        bookmarksByProperty: {
+          ...s.bookmarksByProperty,
+          [propId]: (s.bookmarksByProperty[propId] ?? []).filter((b) => b.id !== id),
+        },
+      };
+      persistActiveProperty(next);
+      return next;
+    });
+  },
+
+  triggerExport: (req) =>
+    set((s) => ({
+      exportRequest: {
+        ...req,
+        tick: (s.exportRequest?.tick ?? 0) + 1,
+      },
+    })),
+
+  saveProjectNow: () => persistActiveProperty(get()),
+
+  importProjectJson: (data) => {
+    const propId = get().activePropertyId;
+    set((s) => {
+      const next: ApartmentState = {
+        ...s,
+        undoStack: [...s.undoStack.slice(-19), snapshotOf(s)],
+        redoStack: [],
+        customizationsByProperty: {
+          ...s.customizationsByProperty,
+          [propId]: { ...createDefaultCustomization(), ...data.customization },
+        },
+        furnitureModsByProperty: {
+          ...s.furnitureModsByProperty,
+          [propId]: data.furnitureMods ?? {},
+        },
+        addedFurnitureByProperty: {
+          ...s.addedFurnitureByProperty,
+          [propId]: data.addedFurniture ?? [],
+        },
+        bookmarksByProperty: {
+          ...s.bookmarksByProperty,
+          [propId]: data.bookmarks ?? [],
+        },
+      };
+      persistActiveProperty(next);
+      return next;
+    });
+  },
 
   setLeftSidebarOpen: (leftSidebarOpen) => set({ leftSidebarOpen }),
   setRightPanelOpen: (rightPanelOpen) => set({ rightPanelOpen }),
@@ -265,6 +780,8 @@ export const useApartmentStore = create<ApartmentState>((set) => ({
   closeAllDrawers: () => set({ activeDrawer: 'none' }),
   setSettingsSheetSnap: (settingsSheetSnap) => set({ settingsSheetSnap }),
   setViewportSize: (width, height) => set({ viewportSize: { width, height } }),
+  setPropertyPickerOpen: (propertyPickerOpen) => set({ propertyPickerOpen }),
+  setCompareOpen: (compareOpen) => set({ compareOpen }),
   setMobileMoveInput: (x, y) => set({ mobileMoveInput: { x, y } }),
   addMobileLookDelta: (dx, dy) =>
     set((state) => ({

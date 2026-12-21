@@ -1,10 +1,17 @@
-import React, { useRef, useState } from 'react';
-import { Footprints, LogOut } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Footprints, Gauge, LogOut } from 'lucide-react';
+import { getPropertyById } from '../../data/properties';
 import { useApartmentStore } from '../../store/useApartmentStore';
 
 export const WalkthroughOverlay: React.FC = () => {
+  const activePropertyId = useApartmentStore((s) => s.activePropertyId);
   const viewMode = useApartmentStore((s) => s.viewMode);
+  const walkSpeed = useApartmentStore((s) => s.walkSpeed);
+  const walkPlayerPos = useApartmentStore((s) => s.walkPlayerPos);
+  const walkPlayerYaw = useApartmentStore((s) => s.walkPlayerYaw);
+
   const setViewMode = useApartmentStore((s) => s.setViewMode);
+  const setWalkSpeed = useApartmentStore((s) => s.setWalkSpeed);
   const setMobileMoveInput = useApartmentStore((s) => s.setMobileMoveInput);
   const addMobileLookDelta = useApartmentStore((s) => s.addMobileLookDelta);
 
@@ -12,19 +19,49 @@ export const WalkthroughOverlay: React.FC = () => {
   const joyOriginRef = useRef<{ x: number; y: number } | null>(null);
   const lookLastRef = useRef<{ x: number; y: number } | null>(null);
 
+  const property = getPropertyById(activePropertyId);
+
+  const minimapBounds = useMemo(() => {
+    const xs = property.boundary.map((p) => p[0]);
+    const zs = property.boundary.map((p) => p[1]);
+    const minX = Math.min(...xs) - 0.5;
+    const maxX = Math.max(...xs) + 0.5;
+    const minZ = Math.min(...zs) - 0.5;
+    const maxZ = Math.max(...zs) + 0.5;
+    return { minX, maxX, minZ, maxZ, w: maxX - minX, h: maxZ - minZ };
+  }, [property.boundary]);
+
   if (viewMode !== 'walkthrough') return null;
 
   const maxDist = 32;
+  const pxPct = ((walkPlayerPos[0] - minimapBounds.minX) / minimapBounds.w) * 100;
+  const pzPct = ((walkPlayerPos[2] - minimapBounds.minZ) / minimapBounds.h) * 100;
+  const facingDeg = (-walkPlayerYaw * 180) / Math.PI;
 
   return (
     <>
-      {/* Top HUD Instructions scoped inside ViewportContainer */}
-      <div className="pointer-events-none absolute top-3 left-1/2 z-10 flex -translate-x-1/2 max-w-[94%] items-center gap-2 rounded-full border border-stone-700/70 bg-stone-900/88 px-3.5 py-1.5 text-[11px] font-medium text-stone-100 shadow-lg backdrop-blur-md">
+      {/* Top HUD Instructions + Speed Control */}
+      <div className="pointer-events-none absolute top-3 left-1/2 z-20 flex -translate-x-1/2 max-w-[95%] flex-wrap items-center justify-center gap-2 rounded-2xl border border-stone-700/70 bg-stone-900/90 px-3.5 py-1.5 text-[11px] font-medium text-stone-100 shadow-lg backdrop-blur-md">
         <Footprints className="h-3.5 w-3.5 shrink-0 text-amber-400" />
         <span className="hidden sm:inline whitespace-nowrap">
-          <strong className="text-amber-300">W A S D</strong> / Arrows to walk • Drag to look • Click doors
+          <strong className="text-amber-300">W A S D</strong> / Arrows • Drag to look • Click doors
         </span>
-        <span className="sm:hidden whitespace-nowrap">Walk & look pads • Tap doors</span>
+        <span className="sm:hidden whitespace-nowrap">Pads to roam • Tap doors</span>
+
+        <label className="pointer-events-auto hidden md:inline-flex items-center gap-1.5 border-l border-white/15 pl-2 text-[10px] text-stone-300">
+          <Gauge className="h-3 w-3 text-amber-400" />
+          <input
+            type="range"
+            aria-label="Walking speed"
+            min={1.6}
+            max={5.4}
+            step={0.2}
+            value={walkSpeed}
+            onChange={(e) => setWalkSpeed(parseFloat(e.target.value))}
+            className="w-14 accent-amber-400"
+          />
+        </label>
+
         <button
           type="button"
           onClick={() => setViewMode('isometric')}
@@ -36,14 +73,49 @@ export const WalkthroughOverlay: React.FC = () => {
         </button>
       </div>
 
-      {/* Subtle Center Crosshair */}
+      {/* Live 2D Walkthrough Minimap */}
+      <div
+        aria-label="Walkthrough Minimap"
+        className="pointer-events-none absolute top-16 right-3 z-10 hidden h-28 w-28 overflow-hidden rounded-2xl border border-stone-200/80 bg-white/90 p-1.5 shadow-lg backdrop-blur-md sm:block"
+      >
+        <svg
+          viewBox={`${minimapBounds.minX} ${minimapBounds.minZ} ${minimapBounds.w} ${minimapBounds.h}`}
+          className="h-full w-full"
+        >
+          <polygon
+            points={property.boundary.map((p) => p.join(',')).join(' ')}
+            fill="#f5f2eb"
+            stroke="#57534e"
+            strokeWidth={0.18}
+          />
+          {property.walls.map((w) => (
+            <line
+              key={w.id}
+              x1={w.start[0]}
+              y1={w.start[1]}
+              x2={w.end[0]}
+              y2={w.end[1]}
+              stroke="#44403c"
+              strokeWidth={w.thickness}
+            />
+          ))}
+        </svg>
+        <div
+          className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2"
+          style={{ left: `${pxPct}%`, top: `${pzPct}%`, transform: `translate(-50%, -50%) rotate(${facingDeg}deg)` }}
+        >
+          <div className="h-2.5 w-2.5 rounded-full border border-white bg-amber-600 shadow" />
+          <div className="mx-auto -mt-3 h-2 w-0.5 bg-amber-500" />
+        </div>
+      </div>
+
+      {/* Center Crosshair */}
       <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
         <div className="h-2 w-2 rounded-full border border-white/80 bg-stone-900/40 shadow-sm" />
       </div>
 
       {/* Mobile / Tablet Touch Virtual Controls */}
       <div className="pointer-events-none absolute bottom-4 left-4 right-4 z-10 flex items-end justify-between md:bottom-20 lg:hidden">
-        {/* Virtual Movement Joystick */}
         <div
           aria-label="Walkthrough Movement Joystick"
           className="pointer-events-auto relative flex h-24 w-24 touch-none items-center justify-center rounded-full border border-white/40 bg-stone-900/55 shadow-lg backdrop-blur-md"
@@ -84,7 +156,6 @@ export const WalkthroughOverlay: React.FC = () => {
           />
         </div>
 
-        {/* Touch Look Pad */}
         <div
           aria-label="Walkthrough Look Pad"
           className="pointer-events-auto flex h-24 w-24 touch-none items-center justify-center rounded-full border border-white/40 bg-stone-900/55 text-[10px] font-semibold uppercase tracking-wider text-white/85 shadow-lg backdrop-blur-md"

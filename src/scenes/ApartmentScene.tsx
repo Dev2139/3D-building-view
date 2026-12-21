@@ -1,34 +1,41 @@
 import React, { Suspense } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import { ApartmentModel } from '../components/3d/ApartmentModel';
+import { ApartmentModel } from '../components/architecture/ApartmentModel';
 import { SceneLighting } from './SceneLighting';
 import { CameraRig } from './CameraRig';
 import { WalkthroughController } from './WalkthroughController';
+import { CinematicTourController } from './CinematicTourController';
+import { PostProcessingEffects } from './PostProcessingEffects';
+import { GRAPHICS_PRESETS } from '../data/materials';
 import { useApartmentStore } from '../store/useApartmentStore';
-import { useResponsiveBreakpoints } from '../hooks/useMediaQuery';
 
 export const ApartmentScene: React.FC = () => {
   const selectRoom = useApartmentStore((s) => s.selectRoom);
+  const selectObject = useApartmentStore((s) => s.selectObject);
   const viewMode = useApartmentStore((s) => s.viewMode);
-  const { isMobile } = useResponsiveBreakpoints();
+  const graphicsPreset = useApartmentStore((s) => s.graphicsPreset);
+
+  const graphics = GRAPHICS_PRESETS[graphicsPreset];
 
   return (
     <div className="relative h-full w-full touch-none select-none">
       <Canvas
         shadows
-        dpr={isMobile ? [1, 1.5] : [1, 2]}
+        dpr={graphics.dprRange}
         resize={{ scroll: false, debounce: 0 }}
         style={{ width: '100%', height: '100%', display: 'block' }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
           preserveDrawingBuffer: true,
+          alpha: true,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.04,
         }}
         onPointerMissed={() => {
-          if (viewMode !== 'walkthrough') {
+          if (viewMode !== 'walkthrough' && viewMode !== 'cinematic') {
+            selectObject(null);
             selectRoom(null);
           }
         }}
@@ -37,7 +44,9 @@ export const ApartmentScene: React.FC = () => {
           <SceneLighting />
           <CameraRig />
           <WalkthroughController />
+          <CinematicTourController />
           <ApartmentModel />
+          <PostProcessingEffects />
         </Suspense>
       </Canvas>
     </div>

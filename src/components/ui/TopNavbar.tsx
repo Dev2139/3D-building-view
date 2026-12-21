@@ -1,6 +1,8 @@
 import React from 'react';
 import {
+  ArrowLeftRight,
   Building2,
+  ChevronDown,
   Compass,
   Footprints,
   HelpCircle,
@@ -9,9 +11,11 @@ import {
   Minimize2,
   PanelLeft,
   SlidersHorizontal,
+  Video,
 } from 'lucide-react';
-import { useApartmentStore, ViewMode } from '../../store/useApartmentStore';
-import { FLOOR_PLAN } from '../../data/floorPlan';
+import { getPropertyById } from '../../data/properties';
+import { useApartmentStore } from '../../store/useApartmentStore';
+import { ViewMode } from '../../types/property';
 import { useResponsiveBreakpoints } from '../../hooks/useMediaQuery';
 
 interface TopNavbarProps {
@@ -25,6 +29,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   onToggleFullscreen,
   onOpenHelp,
 }) => {
+  const activePropertyId = useApartmentStore((s) => s.activePropertyId);
   const viewMode = useApartmentStore((s) => s.viewMode);
   const selectedRoomId = useApartmentStore((s) => s.selectedRoomId);
   const setViewMode = useApartmentStore((s) => s.setViewMode);
@@ -37,8 +42,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
   const activeDrawer = useApartmentStore((s) => s.activeDrawer);
   const toggleDrawer = useApartmentStore((s) => s.toggleDrawer);
+  const setPropertyPickerOpen = useApartmentStore((s) => s.setPropertyPickerOpen);
+  const setCompareOpen = useApartmentStore((s) => s.setCompareOpen);
 
   const { isDesktop } = useResponsiveBreakpoints();
+  const property = getPropertyById(activePropertyId);
 
   const handleOverview = () => {
     setViewMode('isometric');
@@ -80,6 +88,13 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
       active: viewMode === 'walkthrough',
       onClick: () => setViewMode('walkthrough'),
     },
+    {
+      id: 'cinematic',
+      label: 'Cinematic',
+      icon: <Video className="h-3.5 w-3.5" />,
+      active: viewMode === 'cinematic',
+      onClick: () => setViewMode('cinematic'),
+    },
   ];
 
   const isSpacesActive = isDesktop ? leftSidebarOpen : activeDrawer === 'spaces';
@@ -103,51 +118,52 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
   return (
     <header className="relative z-30 hidden shrink-0 border-b border-stone-200/80 bg-white/95 backdrop-blur-md pt-[env(safe-area-inset-top)] md:block">
-      <div className="flex h-[58px] items-center justify-between gap-3 px-4 xl:px-5">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex h-[58px] items-center justify-between gap-2 px-3 lg:px-4 xl:px-5">
+        {/* Left: Spaces + Brand + Property Switcher */}
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
             onClick={handleSpacesToggle}
             aria-label="Toggle Spaces panel"
             aria-expanded={isSpacesActive}
             title="Spaces & Rooms"
-            className={`flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition ${
+            className={`flex h-10 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition ${
               isSpacesActive
                 ? 'border-stone-900 bg-stone-900 text-white'
                 : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
             }`}
           >
             <PanelLeft className="h-4 w-4" />
-            <span className="hidden lg:inline">Spaces</span>
+            <span className="hidden xl:inline">Spaces</span>
           </button>
 
           <button
             type="button"
-            onClick={handleOverview}
-            className="flex min-w-0 items-center gap-2.5 rounded-xl px-1.5 py-1 text-left transition hover:bg-stone-100/70"
+            onClick={() => setPropertyPickerOpen(true)}
+            aria-label="Select apartment property"
+            className="flex min-w-0 items-center gap-2 rounded-xl border border-stone-200/80 bg-stone-50/70 px-2.5 py-1.5 text-left transition hover:border-stone-300 hover:bg-stone-100"
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-stone-900 text-amber-300 shadow-inner">
-              <Building2 className="h-4 w-4" />
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-stone-900 text-amber-300">
+              <Building2 className="h-3.5 w-3.5" />
             </div>
             <div className="min-w-0 hidden lg:block">
-              <div className="flex items-center gap-2">
-                <span className="font-display text-base font-semibold tracking-wide text-stone-900 whitespace-nowrap">
-                  ATELIER LIVING
+              <div className="flex items-center gap-1.5">
+                <span className="font-display text-sm font-semibold tracking-wide text-stone-900 whitespace-nowrap">
+                  {property.blockLabel}
                 </span>
-                <span className="hidden xl:inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-800 whitespace-nowrap">
-                  {FLOOR_PLAN.blockLabel}
-                </span>
+                <ChevronDown className="h-3.5 w-3.5 text-stone-500" />
               </div>
-              <p className="text-[11px] text-stone-500 whitespace-nowrap">
-                2BHK Architectural Residence • 3D Interactive
+              <p className="text-[10px] text-stone-500 whitespace-nowrap">
+                {property.bedrooms}BHK • {property.bathrooms} Bath
               </p>
             </div>
           </button>
         </div>
 
+        {/* Center: Viewing Mode Tabs */}
         <nav
           aria-label="Viewing Modes"
-          className="flex shrink-0 items-center gap-1 rounded-2xl border border-stone-200/90 bg-stone-100/80 p-1"
+          className="flex shrink-0 items-center gap-0.5 rounded-2xl border border-stone-200/90 bg-stone-100/80 p-1"
         >
           {navItems.map((item) => (
             <button
@@ -155,7 +171,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               type="button"
               onClick={item.onClick}
               aria-pressed={item.active}
-              className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all lg:px-3.5 ${
+              className={`flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-medium transition-all lg:px-3 ${
                 item.active
                   ? 'bg-stone-900 text-white shadow-sm'
                   : 'text-stone-600 hover:bg-white/80 hover:text-stone-900'
@@ -167,20 +183,32 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2">
+        {/* Right: Compare + Studio Settings + Help + Fullscreen */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setCompareOpen(true)}
+            aria-label="Compare Properties"
+            title="Compare Block E & G vs Block C & D"
+            className="hidden lg:flex h-10 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5 text-amber-600" />
+            <span className="hidden 2xl:inline">Compare</span>
+          </button>
+
           <button
             type="button"
             onClick={handleSettingsToggle}
             aria-label="Toggle Studio Settings panel"
             aria-expanded={isSettingsActive}
-            className={`flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition ${
+            className={`flex h-10 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition ${
               isSettingsActive
                 ? 'border-stone-900 bg-stone-900 text-white'
                 : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
-            <span className="hidden lg:inline">Studio Settings</span>
+            <span className="hidden xl:inline">Studio Settings</span>
           </button>
 
           <button

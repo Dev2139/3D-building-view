@@ -7,6 +7,7 @@ import {
   Minimize2,
   RotateCcw,
   RotateCw,
+  Ruler,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -27,7 +28,7 @@ export const ResponsiveToolbar: React.FC<ResponsiveToolbarProps> = ({
   const setViewMode = useApartmentStore((s) => s.setViewMode);
   const triggerZoom = useApartmentStore((s) => s.triggerZoom);
   const triggerCameraReset = useApartmentStore((s) => s.triggerCameraReset);
-  const triggerScreenshot = useApartmentStore((s) => s.triggerScreenshot);
+  const triggerExport = useApartmentStore((s) => s.triggerExport);
 
   const btnBase =
     'flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-2.5 py-1 text-[10px] font-medium transition lg:px-3';
@@ -47,7 +48,6 @@ export const ResponsiveToolbar: React.FC<ResponsiveToolbarProps> = ({
           }}
           aria-label="Auto Rotate 3D Model"
           aria-pressed={autoRotate && viewMode === 'isometric'}
-          title="Auto Rotate 3D Model"
           className={`${btnBase} ${
             autoRotate && viewMode === 'isometric'
               ? 'bg-stone-900 text-white'
@@ -61,9 +61,8 @@ export const ResponsiveToolbar: React.FC<ResponsiveToolbarProps> = ({
         <button
           type="button"
           onClick={() => triggerZoom(1)}
-          disabled={viewMode === 'walkthrough'}
+          disabled={viewMode === 'walkthrough' || viewMode === 'cinematic'}
           aria-label="Zoom In"
-          title="Zoom In"
           className={`${btnBase} text-stone-700 hover:bg-stone-100 disabled:opacity-40`}
         >
           <ZoomIn className="h-4 w-4" />
@@ -73,9 +72,8 @@ export const ResponsiveToolbar: React.FC<ResponsiveToolbarProps> = ({
         <button
           type="button"
           onClick={() => triggerZoom(-1)}
-          disabled={viewMode === 'walkthrough'}
+          disabled={viewMode === 'walkthrough' || viewMode === 'cinematic'}
           aria-label="Zoom Out"
-          title="Zoom Out"
           className={`${btnBase} text-stone-700 hover:bg-stone-100 disabled:opacity-40`}
         >
           <ZoomOut className="h-4 w-4" />
@@ -89,7 +87,6 @@ export const ResponsiveToolbar: React.FC<ResponsiveToolbarProps> = ({
           onClick={() => setViewMode(viewMode === 'top' ? 'isometric' : 'top')}
           aria-label="Orthographic Top View"
           aria-pressed={viewMode === 'top'}
-          title="Orthographic Top View"
           className={`${btnBase} ${
             viewMode === 'top'
               ? 'bg-stone-900 text-white'
@@ -107,7 +104,6 @@ export const ResponsiveToolbar: React.FC<ResponsiveToolbarProps> = ({
             triggerCameraReset();
           }}
           aria-label="Reset Camera"
-          title="Reset Camera"
           className={`${btnBase} text-stone-700 hover:bg-stone-100`}
         >
           <RotateCcw className="h-4 w-4" />
@@ -121,7 +117,6 @@ export const ResponsiveToolbar: React.FC<ResponsiveToolbarProps> = ({
           }
           aria-label="First-Person Walkthrough"
           aria-pressed={viewMode === 'walkthrough'}
-          title="First-Person Walkthrough"
           className={`${btnBase} ${
             viewMode === 'walkthrough'
               ? 'bg-amber-600 text-white'
@@ -132,14 +127,30 @@ export const ResponsiveToolbar: React.FC<ResponsiveToolbarProps> = ({
           <span>Walkthrough</span>
         </button>
 
+        <button
+          type="button"
+          onClick={() =>
+            setViewMode(viewMode === 'measurement' ? 'isometric' : 'measurement')
+          }
+          aria-label="Measurement Tool"
+          aria-pressed={viewMode === 'measurement'}
+          className={`${btnBase} ${
+            viewMode === 'measurement'
+              ? 'bg-amber-600 text-white'
+              : 'text-stone-700 hover:bg-stone-100'
+          }`}
+        >
+          <Ruler className="h-4 w-4" />
+          <span>Measure</span>
+        </button>
+
         <div className="mx-0.5 h-6 w-px shrink-0 bg-stone-200" />
 
         <button
           type="button"
-          onClick={triggerScreenshot}
+          onClick={() => triggerExport({ kind: 'png', width: 1920, height: 1080 })}
           disabled={viewMode === 'plan2d'}
           aria-label="Download Screenshot"
-          title="Download Screenshot"
           className={`${btnBase} text-stone-700 hover:bg-stone-100 disabled:opacity-40`}
         >
           <Camera className="h-4 w-4" />
@@ -150,7 +161,6 @@ export const ResponsiveToolbar: React.FC<ResponsiveToolbarProps> = ({
           type="button"
           onClick={onToggleFullscreen}
           aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-          title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           className={`${btnBase} text-stone-700 hover:bg-stone-100`}
         >
           {isFullscreen ? (

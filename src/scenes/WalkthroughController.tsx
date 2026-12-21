@@ -2,43 +2,56 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera } from '@react-three/drei';
-import { FLOOR_PLAN } from '../data/floorPlan';
+import { getPropertyById } from '../data/properties';
 import { useApartmentStore } from '../store/useApartmentStore';
 import { buildCollisionSegments, resolveWalkthroughCollision } from '../utils/collision';
 
 const EYE_HEIGHT = 1.65;
-const MOVE_SPEED = 3.2; // meters / second
 const PLAYER_RADIUS = 0.28;
 
 export const WalkthroughController: React.FC = () => {
+  const activePropertyId = useApartmentStore((s) => s.activePropertyId);
   const viewMode = useApartmentStore((s) => s.viewMode);
   const openDoors = useApartmentStore((s) => s.openDoors);
+  const walkSpeed = useApartmentStore((s) => s.walkSpeed);
   const mobileMoveInput = useApartmentStore((s) => s.mobileMoveInput);
   const mobileLookDelta = useApartmentStore((s) => s.mobileLookDelta);
   const cameraResetTick = useApartmentStore((s) => s.cameraResetTick);
+  const setWalkPlayerPose = useApartmentStore((s) => s.setWalkPlayerPose);
 
+  const property = getPropertyById(activePropertyId);
   const { camera, gl } = useThree();
 
   const keysRef = useRef<Record<string, boolean>>({});
-  const yawRef = useRef(FLOOR_PLAN.walkthroughSpawn.yaw);
-  const pitchRef = useRef(-0.04);
-  const posRef = useRef(new THREE.Vector3(...FLOOR_PLAN.walkthroughSpawn.position));
+  const targetYawRef = useRef(property.walkthroughSpawn.yaw);
+  const targetPitchRef = useRef(-0.04);
+  const smoothYawRef = useRef(property.walkthroughSpawn.yaw);
+  const smoothPitchRef = useRef(-0.04);
+  const posRef = useRef(new THREE.Vector3(...property.walkthroughSpawn.position));
+  const velocityRef = useRef(new THREE.Vector2(0, 0));
   const draggingRef = useRef(false);
   const lastPointerRef = useRef({ x: 0, y: 0 });
   const lastMobileLookTick = useRef(0);
+  const minimapTimerRef = useRef(0);
 
-  const collisionSegments = useMemo(() => buildCollisionSegments(openDoors), [openDoors]);
+  const collisionSegments = useMemo(
+    () => buildCollisionSegments(property, openDoors),
+    [property, openDoors]
+  );
 
-  // Reset position on enter or reset button
+  // Reset position on enter, property switch, or reset button
   useEffect(() => {
     if (viewMode !== 'walkthrough') return;
-    posRef.current.set(...FLOOR_PLAN.walkthroughSpawn.position);
-    yawRef.current = FLOOR_PLAN.walkthroughSpawn.yaw;
-    pitchRef.current = -0.04;
+    posRef.current.set(...property.walkthroughSpawn.position);
+    targetYawRef.current = property.walkthroughSpawn.yaw;
+    smoothYawRef.current = property.walkthroughSpawn.yaw;
+    targetPitchRef.current = -0.04;
+    smoothPitchRef.current = -0.04;
+    velocityRef.current.set(0, 0);
     camera.position.copy(posRef.current);
-  }, [viewMode, cameraResetTick, camera]);
+  }, [viewMode, cameraResetTick, property.walkthroughSpawn, camera]);
 
-  // Keyboard & mouse look listeners
+  // Keyboard & pointer listeners
   useEffect(() => {
     if (viewMode !== 'walkthrough') return;
 
@@ -56,9 +69,9 @@ export const WalkthroughController: React.FC = () => {
     };
     const onPointerMove = (e: PointerEvent) => {
       if (document.pointerLockElement === dom) {
-        yawRef.current -= e.movementX * 0.0022;
-        pitchRef.current = THREE.MathUtils.clamp(
-          pitchRef.current - e.movementY * 0.002,
+        targetYawRef.current -= e.movementX * 0.0024;
+        targetPitchRef.current = THREE.MathUtils.clamp(
+          targetPitchRef.current - e.movementY * 0.0021,
           -Math.PI * 0.42,
           Math.PI * 0.42
         );
@@ -66,9 +79,9 @@ export const WalkthroughController: React.FC = () => {
         const dx = e.clientX - lastPointerRef.current.x;
         const dy = e.clientY - lastPointerRef.current.y;
         lastPointerRef.current = { x: e.clientX, y: e.clientY };
-        yawRef.current -= dx * 0.0042;
-        pitchRef.current = THREE.MathUtils.clamp(
-          pitchRef.current - dy * 0.0036,
+        targetYawRef.current -= dx * 0.0046;
+        targetPitchRef.current = THREE.MathUtils.clamp(
+          targetPitchRef.current - dy * 0.0038,
           -Math.PI * 0.42,
           Math.PI * 0.42
         );
@@ -94,13 +107,13 @@ export const WalkthroughController: React.FC = () => {
     };
   }, [viewMode, gl]);
 
-  // Apply mobile touch look pad deltas
+  // Mobile look pad deltas feed smoothed target yaw/pitch
   useEffect(() => {
     if (mobileLookDelta.tick === lastMobileLookTick.current) return;
     lastMobileLookTick.current = mobileLookDelta.tick;
-    yawRef.current -= mobileLookDelta.dx * 0.0055;
-    pitchRef.current = THREE.MathUtils.clamp(
-      pitchRef.current - mobileLookDelta.dy * 0.0045,
+    targetYawRef.current -= mobileLookDelta.dx * 0.0058;
+    targetPitchRef.current = THREE.MathUtils.clamp(
+      targetPitchRef.current - mobileLookDelta.dy * 0.0046,
       -Math.PI * 0.42,
       Math.PI * 0.42
     );
@@ -109,6 +122,19 @@ export const WalkthroughController: React.FC = () => {
   useFrame((_, delta) => {
     if (viewMode !== 'walkthrough') return;
     const dt = Math.min(delta, 0.05);
+
+    // Smoothly interpolate look rotation (exponential damping eliminates mouse/touch jitter)
+    const lookAlpha = 1 - Math.exp(-18 * dt);
+    smoothYawRef.current = THREE.MathUtils.lerp(
+      smoothYawRef.current,
+      targetYawRef.current,
+      lookAlpha
+    );
+    smoothPitchRef.current = THREE.MathUtils.lerp(
+      smoothPitchRef.current,
+      targetPitchRef.current,
+      lookAlpha
+    );
 
     const k = keysRef.current;
     let forward = 0;
@@ -119,36 +145,53 @@ export const WalkthroughController: React.FC = () => {
     if (k['KeyA'] || k['ArrowLeft']) strafe -= 1;
     if (k['KeyD'] || k['ArrowRight']) strafe += 1;
 
-    // Combine with mobile joystick input
     forward += mobileMoveInput.y;
     strafe += mobileMoveInput.x;
 
-    if (Math.abs(forward) > 0.01 || Math.abs(strafe) > 0.01) {
-      const mag = Math.hypot(forward, strafe);
-      if (mag > 1) {
-        forward /= mag;
-        strafe /= mag;
-      }
+    const mag = Math.hypot(forward, strafe);
+    if (mag > 1) {
+      forward /= mag;
+      strafe /= mag;
+    }
 
-      const sinY = Math.sin(yawRef.current);
-      const cosY = Math.cos(yawRef.current);
-      // Camera forward vector in XZ is (-sinY, -cosY), right vector is (cosY, -sinY)
-      const moveX = (-sinY * forward + cosY * strafe) * MOVE_SPEED * dt;
-      const moveZ = (-cosY * forward - sinY * strafe) * MOVE_SPEED * dt;
+    const sinY = Math.sin(smoothYawRef.current);
+    const cosY = Math.cos(smoothYawRef.current);
+    const targetVx = (-sinY * forward + cosY * strafe) * walkSpeed;
+    const targetVz = (-cosY * forward - sinY * strafe) * walkSpeed;
 
+    // Smooth acceleration & deceleration curve
+    const moveAlpha = 1 - Math.exp(-10 * dt);
+    velocityRef.current.x = THREE.MathUtils.lerp(velocityRef.current.x, targetVx, moveAlpha);
+    velocityRef.current.y = THREE.MathUtils.lerp(velocityRef.current.y, targetVz, moveAlpha);
+
+    if (velocityRef.current.lengthSq() > 1e-5) {
       const [nextX, nextZ] = resolveWalkthroughCollision(
-        [posRef.current.x + moveX, posRef.current.z + moveZ],
+        [
+          posRef.current.x + velocityRef.current.x * dt,
+          posRef.current.z + velocityRef.current.y * dt,
+        ],
         PLAYER_RADIUS,
-        collisionSegments
+        collisionSegments,
+        property.boundary
       );
       posRef.current.set(nextX, EYE_HEIGHT, nextZ);
     }
 
     camera.position.copy(posRef.current);
     camera.rotation.order = 'YXZ';
-    camera.rotation.y = yawRef.current;
-    camera.rotation.x = pitchRef.current;
+    camera.rotation.y = smoothYawRef.current;
+    camera.rotation.x = smoothPitchRef.current;
     camera.rotation.z = 0;
+
+    // Update minimap pose at ~10 Hz
+    minimapTimerRef.current += dt;
+    if (minimapTimerRef.current > 0.1) {
+      minimapTimerRef.current = 0;
+      setWalkPlayerPose(
+        [posRef.current.x, posRef.current.y, posRef.current.z],
+        smoothYawRef.current
+      );
+    }
   });
 
   if (viewMode !== 'walkthrough') return null;
@@ -156,10 +199,10 @@ export const WalkthroughController: React.FC = () => {
   return (
     <PerspectiveCamera
       makeDefault
-      position={FLOOR_PLAN.walkthroughSpawn.position}
-      fov={62}
+      position={property.walkthroughSpawn.position}
+      fov={64}
       near={0.08}
-      far={60}
+      far={64}
     />
   );
 };

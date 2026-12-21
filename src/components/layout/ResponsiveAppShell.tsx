@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { useApartmentStore } from '../../store/useApartmentStore';
 import { useFullscreen } from '../../hooks/useFullscreen';
+import { getPropertyById } from '../../data/properties';
 import { ApartmentScene } from '../../scenes/ApartmentScene';
 import { FloorPlan2DView } from '../ui/FloorPlan2DView';
 import { LoadingOverlay } from '../ui/LoadingOverlay';
@@ -18,9 +19,15 @@ import { MobileBottomNavigation } from '../ui/MobileBottomNavigation';
 import { MobileOverflowMenu } from '../ui/MobileOverflowMenu';
 import { RoomInfoCard } from '../ui/RoomInfoCard';
 import { WalkthroughOverlay } from '../ui/WalkthroughOverlay';
+import { CinematicOverlay } from '../ui/CinematicOverlay';
+import { MeasurementOverlay } from '../ui/MeasurementOverlay';
+import { ObjectInspectorCard } from '../studio/ObjectInspectorCard';
+import { PropertySelectorModal } from '../properties/PropertySelectorModal';
+import { PropertyComparisonModal } from '../properties/PropertyComparisonModal';
 import { ResponsiveModal } from '../ui/ResponsiveModal';
 
 export const ResponsiveAppShell: React.FC = () => {
+  const activePropertyId = useApartmentStore((s) => s.activePropertyId);
   const viewMode = useApartmentStore((s) => s.viewMode);
   const leftSidebarOpen = useApartmentStore((s) => s.leftSidebarOpen);
   const rightPanelOpen = useApartmentStore((s) => s.rightPanelOpen);
@@ -30,14 +37,14 @@ export const ResponsiveAppShell: React.FC = () => {
   const { isFullscreen, toggleFullscreen } = useFullscreen();
   const [helpOpen, setHelpOpen] = useState(false);
 
-  const showDesktopSidebars = viewMode !== 'walkthrough';
+  const property = getPropertyById(activePropertyId);
+  const showDesktopSidebars = viewMode !== 'walkthrough' && viewMode !== 'cinematic';
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-stone-100 font-sans text-stone-900">
         <LoadingOverlay />
 
-        {/* Responsive Headers: MobileHeader (<768px) & TopNavbar (>=768px) */}
         <MobileHeader />
         <TopNavbar
           isFullscreen={isFullscreen}
@@ -45,31 +52,34 @@ export const ResponsiveAppShell: React.FC = () => {
           onOpenHelp={() => setHelpOpen(true)}
         />
 
-        {/* Primary Workspace Row: Left Sidebar | Flexible Viewport | Right Sidebar */}
         <div className="relative flex min-h-0 flex-1 flex-row overflow-hidden">
           {showDesktopSidebars && (
             <DesktopSidebar
               side="left"
               isOpen={leftSidebarOpen}
               title="Spaces"
-              subtitle="Select a room to inspect"
+              subtitle={`${property.blockLabel} • ${property.bedrooms}BHK`}
               onClose={() => setLeftSidebarOpen(false)}
             >
               <SpacesContent />
             </DesktopSidebar>
           )}
 
-          {/* Central Flexible Viewport (never unmounts 3D scene during sidebar/drawer transitions) */}
           <ViewportContainer>
             {viewMode === 'plan2d' ? <FloorPlan2DView /> : <ApartmentScene />}
 
-            {/* Viewport-Scoped Overlays */}
             <RoomInfoCard />
+            <ObjectInspectorCard />
             <WalkthroughOverlay />
-            <ResponsiveToolbar
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={toggleFullscreen}
-            />
+            <CinematicOverlay />
+            <MeasurementOverlay />
+
+            {viewMode !== 'cinematic' && (
+              <ResponsiveToolbar
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={toggleFullscreen}
+              />
+            )}
           </ViewportContainer>
 
           {showDesktopSidebars && (
@@ -77,20 +87,18 @@ export const ResponsiveAppShell: React.FC = () => {
               side="right"
               isOpen={rightPanelOpen}
               title="Studio Settings"
-              subtitle="Visibility, finishes & light"
+              subtitle="Design, themes, lighting & export"
               onClose={() => setRightPanelOpen(false)}
             >
-              <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+              <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-3.5">
                 <StudioSettingsContent />
               </div>
             </DesktopSidebar>
           )}
         </div>
 
-        {/* Mobile Docked Bottom Navigation (<768px) */}
         <MobileBottomNavigation />
 
-        {/* Tablet & Mobile Overlay Drawers / Sheets (<1280px, mutually exclusive) */}
         <SpacesDrawer />
         <StudioSettingsSheet />
         <MobileOverflowMenu
@@ -99,30 +107,32 @@ export const ResponsiveAppShell: React.FC = () => {
           onOpenHelp={() => setHelpOpen(true)}
         />
 
-        {/* Controls & Architecture Help Modal */}
+        <PropertySelectorModal />
+        <PropertyComparisonModal />
+
         <ResponsiveModal
           isOpen={helpOpen}
-          title="Navigation & Controls Guide"
-          subtitle="Block E & G — 2BHK Corner Suite"
+          title="Studio Navigation & Controls"
+          subtitle={property.name}
           onClose={() => setHelpOpen(false)}
         >
           <div className="space-y-4 text-xs leading-relaxed text-stone-600">
             <div>
-              <h3 className="font-semibold text-stone-900">3D Orbit & Top View</h3>
+              <h3 className="font-semibold text-stone-900">Multi-Property & Comparison</h3>
               <p className="mt-1">
-                Drag with one finger or left mouse button to rotate. Pinch or scroll to zoom, and use two-finger drag or right-click drag to pan. Tap any room floor or label to smoothly focus the camera on that space.
+                Switch between <strong>Block E & G (2BHK)</strong> and <strong>Block C & D (3BHK)</strong> from the header switcher or compare both residences side by side.
               </p>
             </div>
             <div>
-              <h3 className="font-semibold text-stone-900">Interactive Doors</h3>
+              <h3 className="font-semibold text-stone-900">Interactive Doors & Furniture</h3>
               <p className="mt-1">
-                Click or tap any interior door, main entrance door, or balcony sliding glass door in 3D to animate it open or closed.
+                Click any door to swing it <strong>inward</strong> into its room. Click any piece of furniture to highlight it, customize its color/material, or move, rotate, resize, duplicate, or reset it with TransformControls.
               </p>
             </div>
             <div>
-              <h3 className="font-semibold text-stone-900">Virtual Tour (Walkthrough)</h3>
+              <h3 className="font-semibold text-stone-900">Smooth Walkthrough & Cinematic Tour</h3>
               <p className="mt-1">
-                On desktop, walk with <strong>W A S D</strong> or <strong>Arrow keys</strong> and drag to look around. On mobile, use the on-screen movement joystick and look pad. Open doors to walk seamlessly between rooms.
+                Use <strong>W A S D</strong> / Arrows and drag to look smoothly in Virtual Tour, or launch <strong>Cinematic</strong> for an automated guided tour.
               </p>
             </div>
           </div>
