@@ -200,7 +200,18 @@ export const Door: React.FC<DoorProps> = ({
             <meshStandardMaterial color={frameColor} roughness={0.58} wireframe={wireframe} />
           </mesh>
 
-          {/* Lever Handles + Rose Plate */}
+          {/* Architectural Barrel Hinges */}
+          {[0.32, leafHeight * 0.5, leafHeight - 0.3].map((hy, idx) => (
+            <mesh
+              key={`hinge-${idx}`}
+              position={[hingeAtEnd ? leafWidth / 2 - 0.004 : -leafWidth / 2 + 0.004, hy - leafHeight / 2, 0.022]}
+            >
+              <cylinderGeometry args={[0.009, 0.009, 0.075, 10]} />
+              <meshStandardMaterial color="#b4b4bb" metalness={0.9} roughness={0.22} />
+            </mesh>
+          ))}
+
+          {/* Lever Handles + Rose Plate + Deadbolt Lock */}
           {[-0.036, 0.036].map((zOff, idx) => (
             <group key={idx} position={[handleOffsetX - leafOffsetX, -0.06, zOff]}>
               <mesh rotation={[Math.PI / 2, 0, 0]}>
@@ -210,6 +221,10 @@ export const Door: React.FC<DoorProps> = ({
               <mesh position={[hingeAtEnd ? 0.04 : -0.04, 0, zOff > 0 ? 0.012 : -0.012]}>
                 <boxGeometry args={[0.11, 0.02, 0.018]} />
                 <meshStandardMaterial color="#e4e4e7" metalness={0.92} roughness={0.16} />
+              </mesh>
+              <mesh position={[0, -0.06, zOff > 0 ? 0.004 : -0.004]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.016, 0.016, 0.012, 12]} />
+                <meshStandardMaterial color="#a1a1aa" metalness={0.88} roughness={0.22} />
               </mesh>
             </group>
           ))}

@@ -32,10 +32,10 @@ export const LoadingOverlay: React.FC = () => {
             </div>
             <div>
               <h1 className="font-display text-2xl font-semibold tracking-wide text-stone-900">
-                ATELIER LIVING
+                DEVDHARA TECHNOLOGIES
               </h1>
               <p className="mt-1 text-xs font-medium tracking-wider text-stone-500 uppercase">
-                Loading {property.blockLabel} 3D Residence…
+                Loading {property.blockLabel} 3D Residence • devdhar.in
               </p>
             </div>
             <div className="h-1 w-40 overflow-hidden rounded-full bg-stone-200">

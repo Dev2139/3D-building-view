@@ -57,17 +57,23 @@ export const Ceiling: React.FC<CeilingProps> = ({
                 wireframe={wireframe}
               />
             </mesh>
-            {/* Recessed LED Panel Fixture */}
-            <mesh position={[item.center[0], -0.015, item.center[1]]}>
-              <cylinderGeometry args={[0.15, 0.15, 0.02, 24]} />
-              <meshStandardMaterial
-                color="#fff9eb"
-                emissive="#ffeed4"
-                emissiveIntensity={
-                  isRoomLightOn ? (preset.isNight ? 1.9 : 0.45) : 0.05
-                }
-              />
-            </mesh>
+            {/* Recessed False Ceiling LED Fixture with Brushed Aluminum Bezel */}
+            <group position={[item.center[0], -0.012, item.center[1]]}>
+              <mesh>
+                <cylinderGeometry args={[0.175, 0.175, 0.014, 24]} />
+                <meshStandardMaterial color="#e4e4e7" metalness={0.75} roughness={0.28} />
+              </mesh>
+              <mesh position={[0, -0.008, 0]}>
+                <cylinderGeometry args={[0.145, 0.145, 0.012, 24]} />
+                <meshStandardMaterial
+                  color="#fff9eb"
+                  emissive="#ffeed4"
+                  emissiveIntensity={
+                    isRoomLightOn ? (preset.isNight ? 2.1 : 0.45) : 0.05
+                  }
+                />
+              </mesh>
+            </group>
           </group>
         );
       })}

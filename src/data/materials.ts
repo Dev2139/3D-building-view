@@ -252,6 +252,29 @@ export const INTERIOR_THEMES: InteriorThemePreset[] = [
     },
   },
   {
+    id: 'contemporary-indian',
+    name: 'Contemporary Indian',
+    description: 'Italian marble, warm walnut woodwork, sage highlights and brass accents.',
+    previewSwatches: ['#f4efe6', '#8a5d3b', '#36584b'],
+    patch: {
+      wallMaterial: 'warm-beige',
+      wallColor: '#f4efe6',
+      globalLivingFloor: 'italian-marble',
+      globalBedroomFloor: 'natural-oak',
+      bathroomTileFloor: 'ceramic-tiles',
+      sofaColor: '#36584b',
+      sofaMaterial: 'velvet',
+      bedUpholsteryColor: '#c7b59e',
+      cabinetColor: '#b99672',
+      countertopMaterial: 'calacatta-marble',
+      doorFinishColor: '#6f4c34',
+      windowFrameColor: '#3f3f46',
+      curtainColor: '#dfd6c8',
+      carpetColor: '#b47f69',
+      colorTemperature: 3300,
+    },
+  },
+  {
     id: 'traditional-indian',
     name: 'Traditional Indian',
     description: 'Warm sandstone plaster, heritage teak doors and terracotta accents.',
@@ -596,7 +619,7 @@ export function detectDefaultGraphicsPreset(): GraphicsPresetId {
   if (isMobile) {
     return cores <= 4 ? 'performance' : 'balanced';
   }
-  return cores >= 8 ? 'high' : 'balanced';
+  return 'balanced';
 }
 
 export function createDefaultCustomization(): PropertyCustomization {

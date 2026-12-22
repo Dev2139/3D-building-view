@@ -135,6 +135,21 @@ export const ResponsiveAppShell: React.FC = () => {
                 Use <strong>W A S D</strong> / Arrows and drag to look smoothly in Virtual Tour, or launch <strong>Cinematic</strong> for an automated guided tour.
               </p>
             </div>
+            <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
+              <h3 className="font-semibold text-stone-900">Devdhara Technologies</h3>
+              <p className="mt-1">
+                Website:{' '}
+                <a
+                  href="https://devdhar.in"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-amber-700 underline"
+                >
+                  https://devdhar.in
+                </a>{' '}
+                • Contact: <strong className="text-stone-900">+91 6354236105</strong>
+              </p>
+            </div>
           </div>
         </ResponsiveModal>
       </div>

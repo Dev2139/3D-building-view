@@ -4,6 +4,7 @@ import {
   Copy,
   Grid,
   Move,
+  Power,
   RotateCcw,
   RotateCw,
   Scaling,
@@ -30,8 +31,12 @@ export const ObjectInspectorCard: React.FC = () => {
 
   const mods = useApartmentStore((s) => s.furnitureModsByProperty[activePropertyId] ?? {});
   const added = useApartmentStore((s) => s.addedFurnitureByProperty[activePropertyId] ?? []);
+  const interactiveState = useApartmentStore((s) =>
+    selectedObjectId ? s.interactiveStates[selectedObjectId] : undefined
+  );
 
   const selectObject = useApartmentStore((s) => s.selectObject);
+  const toggleInteractiveState = useApartmentStore((s) => s.toggleInteractiveState);
   const setTransformMode = useApartmentStore((s) => s.setTransformMode);
   const setGridSnap = useApartmentStore((s) => s.setGridSnap);
   const modifyFurniture = useApartmentStore((s) => s.modifyFurniture);
@@ -57,6 +62,19 @@ export const ObjectInspectorCard: React.FC = () => {
   const currentCol = mod?.color ?? item.color ?? '#e2dcd2';
   const currentMatLabel =
     FURNITURE_MATERIALS.find((m) => m.id === currentMat)?.name ?? currentMat;
+
+  const interactiveLabelMap: Partial<Record<typeof item.type, [string, string, boolean]>> = {
+    wardrobe: ['Close Wardrobe Doors', 'Open Wardrobe Doors', false],
+    'kitchen-counter': ['Close Kitchen Cabinets', 'Open Kitchen Cabinets', false],
+    refrigerator: ['Close Fridge Doors', 'Open Fridge Doors', false],
+    curtains: ['Open Curtains', 'Draw Curtains Closed', false],
+    'ceiling-fan': ['Turn Fan OFF', 'Turn Fan ON', true],
+    'tv-unit': ['Turn TV OFF', 'Turn TV ON', true],
+    'split-ac': ['Turn AC OFF', 'Turn AC ON', true],
+    'floor-lamp': ['Turn Lamp OFF', 'Turn Lamp ON', true],
+  };
+  const interactiveMeta = interactiveLabelMap[item.type];
+  const isItemActive = interactiveState ?? interactiveMeta?.[2] ?? false;
 
   return (
     <AnimatePresence>
@@ -160,8 +178,22 @@ export const ObjectInspectorCard: React.FC = () => {
           </select>
         </div>
 
-        {/* Actions: Duplicate, Hide/Delete, Reset */}
+        {/* Actions: Interactive State, Duplicate, Hide/Delete, Reset */}
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-stone-200/70 pt-2.5">
+          {interactiveMeta && (
+            <button
+              type="button"
+              onClick={() => toggleInteractiveState(item.id, interactiveMeta[2])}
+              className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition ${
+                isItemActive
+                  ? 'bg-amber-600 text-white hover:bg-amber-700'
+                  : 'bg-stone-900 text-white hover:bg-stone-800'
+              }`}
+            >
+              <Power className="h-3.5 w-3.5" />
+              <span>{isItemActive ? interactiveMeta[0] : interactiveMeta[1]}</span>
+            </button>
+          )}
           {item.duplicable && (
             <button
               type="button"

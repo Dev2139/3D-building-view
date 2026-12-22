@@ -656,55 +656,79 @@ export const BLOCK_CD_PROPERTY: PropertyConfig = {
     { id: 'cd_f_bed1', name: 'Master Double Bed', type: 'double-bed', roomId: 'bedroom1', position: [-4.65, 0, 2.1], rotationY: Math.PI, dimensions: { width: 1.85, depth: 2.02, height: 1.05 } },
     { id: 'cd_f_bed1_s1', name: 'Master Nightstand Left', type: 'bedside-table', roomId: 'bedroom1', position: [-5.92, 0, 2.88], rotationY: Math.PI, duplicable: true, deletable: true },
     { id: 'cd_f_bed1_s2', name: 'Master Nightstand Right', type: 'bedside-table', roomId: 'bedroom1', position: [-3.38, 0, 2.88], rotationY: Math.PI, duplicable: true, deletable: true },
-    { id: 'cd_f_bed1_wardrobe', name: 'Master Wardrobe', type: 'wardrobe', roomId: 'bedroom1', position: [-2.58, 0, 1.95], rotationY: -Math.PI / 2, dimensions: { width: 2.25, depth: 0.56, height: 2.35 } },
-    { id: 'cd_f_bed1_tv', name: 'Bedroom 1 Media Unit', type: 'tv-unit', roomId: 'bedroom1', position: [-4.65, 0, 0.22], rotationY: 0, dimensions: { width: 1.65, depth: 0.34, height: 0.52 } },
-    { id: 'cd_f_bed1_curtains', name: 'Bedroom 1 Curtains', type: 'curtains', roomId: 'bedroom1', position: [-4.55, 0, 3.06], rotationY: Math.PI, dimensions: { width: 2.45, depth: 0.14, height: 2.5 } },
+    { id: 'cd_f_bed1_wardrobe', name: 'Master Wardrobe', type: 'wardrobe', roomId: 'bedroom1', position: [-2.58, 0, 1.95], rotationY: -Math.PI / 2, dimensions: { width: 2.25, depth: 0.56, height: 2.35 }, interactive: true },
+    { id: 'cd_f_bed1_tv', name: 'Bedroom 1 Media Unit', type: 'tv-unit', roomId: 'bedroom1', position: [-4.65, 0, 0.22], rotationY: 0, dimensions: { width: 1.65, depth: 0.34, height: 0.52 }, interactive: true },
+    { id: 'cd_f_bed1_dressing', name: 'Master Dressing Vanity', type: 'dressing-table', roomId: 'bedroom1', position: [-6.35, 0, 1.15], rotationY: Math.PI / 2, dimensions: { width: 0.85, depth: 0.42, height: 1.75 } },
+    { id: 'cd_f_bed1_curtains', name: 'Bedroom 1 Curtains', type: 'curtains', roomId: 'bedroom1', position: [-4.55, 0, 3.06], rotationY: Math.PI, dimensions: { width: 2.45, depth: 0.14, height: 2.5 }, interactive: true },
+    { id: 'cd_f_bed1_fan', name: 'Bedroom 1 Ceiling Fan', type: 'ceiling-fan', roomId: 'bedroom1', position: [-4.65, 0, 1.65], rotationY: 0, interactive: true, collidable: false },
+    { id: 'cd_f_bed1_ac', name: 'Bedroom 1 Split AC', type: 'split-ac', roomId: 'bedroom1', position: [-4.65, 0, 0.05], rotationY: 0, interactive: true, collidable: false },
+    { id: 'cd_f_bed1_art', name: 'Bedroom 1 Artwork', type: 'wall-art', roomId: 'bedroom1', position: [-6.68, 0, 2.1], rotationY: Math.PI / 2, dimensions: { width: 0.9, depth: 0.05, height: 0.62 }, collidable: false },
+    { id: 'cd_f_bed1_switch', name: 'Bed 1 Switch Panel', type: 'electrical-panel', roomId: 'bedroom1', position: [-2.32, 0, 1.05], rotationY: -Math.PI / 2, collidable: false },
 
     // --- BEDROOM 2 (Top-Left) ---
     { id: 'cd_f_bed2', name: 'Bedroom 2 Queen Bed', type: 'double-bed', roomId: 'bedroom2', position: [-3.24, 0, -2.25], rotationY: Math.PI / 2, dimensions: { width: 1.8, depth: 2.02, height: 1.05 } },
     { id: 'cd_f_bed2_s1', name: 'Bed 2 Nightstand North', type: 'bedside-table', roomId: 'bedroom2', position: [-4.02, 0, -3.5], rotationY: Math.PI / 2, duplicable: true, deletable: true },
     { id: 'cd_f_bed2_s2', name: 'Bed 2 Nightstand South', type: 'bedside-table', roomId: 'bedroom2', position: [-4.02, 0, -1.05], rotationY: Math.PI / 2, duplicable: true, deletable: true },
-    { id: 'cd_f_bed2_wardrobe', name: 'Bedroom 2 Wardrobe', type: 'wardrobe', roomId: 'bedroom2', position: [-3.1, 0, -0.46], rotationY: 0, dimensions: { width: 2.15, depth: 0.56, height: 2.35 } },
-    { id: 'cd_f_bed2_tv', name: 'Bedroom 2 Media Unit', type: 'tv-unit', roomId: 'bedroom2', position: [-1.02, 0, -2.2], rotationY: -Math.PI / 2, dimensions: { width: 1.6, depth: 0.34, height: 0.52 } },
+    { id: 'cd_f_bed2_wardrobe', name: 'Bedroom 2 Wardrobe', type: 'wardrobe', roomId: 'bedroom2', position: [-3.1, 0, -0.46], rotationY: 0, dimensions: { width: 2.15, depth: 0.56, height: 2.35 }, interactive: true },
+    { id: 'cd_f_bed2_tv', name: 'Bedroom 2 Media Unit', type: 'tv-unit', roomId: 'bedroom2', position: [-1.02, 0, -2.2], rotationY: -Math.PI / 2, dimensions: { width: 1.6, depth: 0.34, height: 0.52 }, interactive: true },
     { id: 'cd_f_bed2_chair', name: 'Bedroom 2 Accent Chair', type: 'accent-chair', roomId: 'bedroom2', position: [-1.75, 0, -4.15], rotationY: 0.6, duplicable: true, deletable: true },
     { id: 'cd_f_bed2_table', name: 'Bedroom 2 Side Table', type: 'balcony-table', roomId: 'bedroom2', position: [-1.25, 0, -3.72], rotationY: 0, duplicable: true, deletable: true },
-    { id: 'cd_f_bed2_curtains', name: 'Bedroom 2 Curtains', type: 'curtains', roomId: 'bedroom2', position: [-2.45, 0, -4.9], rotationY: 0, dimensions: { width: 2.55, depth: 0.14, height: 2.5 } },
+    { id: 'cd_f_bed2_curtains', name: 'Bedroom 2 Curtains', type: 'curtains', roomId: 'bedroom2', position: [-2.45, 0, -4.9], rotationY: 0, dimensions: { width: 2.55, depth: 0.14, height: 2.5 }, interactive: true },
+    { id: 'cd_f_bed2_fan', name: 'Bedroom 2 Ceiling Fan', type: 'ceiling-fan', roomId: 'bedroom2', position: [-2.5, 0, -2.5], rotationY: 0, interactive: true, collidable: false },
+    { id: 'cd_f_bed2_ac', name: 'Bedroom 2 Split AC', type: 'split-ac', roomId: 'bedroom2', position: [-0.88, 0, -2.2], rotationY: -Math.PI / 2, interactive: true, collidable: false },
+    { id: 'cd_f_bed2_art', name: 'Bedroom 2 Artwork', type: 'wall-art', roomId: 'bedroom2', position: [-4.22, 0, -2.25], rotationY: Math.PI / 2, dimensions: { width: 0.9, depth: 0.05, height: 0.62 }, collidable: false },
 
     // --- BEDROOM 3 (Upper-Middle) ---
     { id: 'cd_f_bed3', name: 'Bedroom 3 Queen Bed', type: 'double-bed', roomId: 'bedroom3', position: [1.48, 0, -2.0], rotationY: -Math.PI / 2, dimensions: { width: 1.78, depth: 2.0, height: 1.05 } },
     { id: 'cd_f_bed3_s1', name: 'Bed 3 Nightstand North', type: 'bedside-table', roomId: 'bedroom3', position: [2.25, 0, -3.15], rotationY: -Math.PI / 2, duplicable: true, deletable: true },
     { id: 'cd_f_bed3_s2', name: 'Bed 3 Nightstand South', type: 'bedside-table', roomId: 'bedroom3', position: [2.25, 0, -0.88], rotationY: -Math.PI / 2, duplicable: true, deletable: true },
-    { id: 'cd_f_bed3_wardrobe', name: 'Bedroom 3 Wardrobe', type: 'wardrobe', roomId: 'bedroom3', position: [1.35, 0, -0.46], rotationY: 0, dimensions: { width: 2.0, depth: 0.56, height: 2.35 } },
-    { id: 'cd_f_bed3_tv', name: 'Bedroom 3 Media Unit', type: 'tv-unit', roomId: 'bedroom3', position: [-0.42, 0, -1.95], rotationY: Math.PI / 2, dimensions: { width: 1.5, depth: 0.32, height: 0.52 } },
+    { id: 'cd_f_bed3_wardrobe', name: 'Bedroom 3 Wardrobe', type: 'wardrobe', roomId: 'bedroom3', position: [1.35, 0, -0.46], rotationY: 0, dimensions: { width: 2.0, depth: 0.56, height: 2.35 }, interactive: true },
+    { id: 'cd_f_bed3_tv', name: 'Bedroom 3 Media Unit', type: 'tv-unit', roomId: 'bedroom3', position: [-0.42, 0, -1.95], rotationY: Math.PI / 2, dimensions: { width: 1.5, depth: 0.32, height: 0.52 }, interactive: true },
+    { id: 'cd_f_bed3_curtains', name: 'Bedroom 3 Balcony Curtains', type: 'curtains', roomId: 'bedroom3', position: [0.95, 0, -3.48], rotationY: 0, dimensions: { width: 2.2, depth: 0.14, height: 2.5 }, interactive: true },
+    { id: 'cd_f_bed3_fan', name: 'Bedroom 3 Ceiling Fan', type: 'ceiling-fan', roomId: 'bedroom3', position: [1.0, 0, -2.0], rotationY: 0, interactive: true, collidable: false },
+    { id: 'cd_f_bed3_ac', name: 'Bedroom 3 Split AC', type: 'split-ac', roomId: 'bedroom3', position: [-0.56, 0, -1.95], rotationY: Math.PI / 2, interactive: true, collidable: false },
+    { id: 'cd_f_bed3_art', name: 'Bedroom 3 Artwork', type: 'wall-art', roomId: 'bedroom3', position: [2.47, 0, -2.0], rotationY: -Math.PI / 2, dimensions: { width: 0.85, depth: 0.05, height: 0.58 }, collidable: false },
 
-    // --- LIVING ROOM (Right, L-Sofa in top-right corner!) ---
+    // --- LIVING ROOM (Right) ---
     { id: 'cd_f_living_sofa', name: 'L-Shaped Sectional Sofa', type: 'l-sofa', roomId: 'living', position: [4.85, 0, -2.25], rotationY: Math.PI },
-    { id: 'cd_f_living_rug', name: 'Living Area Carpet', type: 'area-rug', roomId: 'living', position: [4.45, 0.012, -1.55], rotationY: Math.PI / 2, dimensions: { width: 2.5, depth: 1.85, height: 0.018 } },
+    { id: 'cd_f_living_rug', name: 'Living Area Carpet', type: 'area-rug', roomId: 'living', position: [4.45, 0.012, -1.55], rotationY: Math.PI / 2, dimensions: { width: 2.5, depth: 1.85, height: 0.018 }, collidable: false },
     { id: 'cd_f_living_coffee', name: 'Nested Coffee Tables', type: 'coffee-table-pair', roomId: 'living', position: [4.45, 0, -1.55], rotationY: Math.PI / 2, duplicable: true, deletable: true },
-    { id: 'cd_f_living_tv', name: 'Living Room Media Wall', type: 'tv-unit', roomId: 'living', position: [2.9, 0, -1.5], rotationY: Math.PI / 2, dimensions: { width: 2.15, depth: 0.4, height: 0.52 } },
+    { id: 'cd_f_living_tv', name: 'Living Room Media Wall', type: 'tv-unit', roomId: 'living', position: [2.9, 0, -1.5], rotationY: Math.PI / 2, dimensions: { width: 2.15, depth: 0.4, height: 0.52 }, interactive: true },
     { id: 'cd_f_living_puja', name: 'Puja Console & Altar', type: 'puja-console', roomId: 'living', position: [5.15, 0, 1.66], rotationY: 0 },
-    { id: 'cd_f_living_lamp', name: 'Living Floor Lamp', type: 'floor-lamp', roomId: 'living', position: [5.85, 0, 1.15], rotationY: -0.5, duplicable: true, deletable: true },
+    { id: 'cd_f_living_chair', name: 'Living Lounge Armchair', type: 'accent-chair', roomId: 'living', position: [4.55, 0, 0.42], rotationY: Math.PI * 0.8, duplicable: true, deletable: true },
+    { id: 'cd_f_living_lamp', name: 'Living Floor Lamp', type: 'floor-lamp', roomId: 'living', position: [5.85, 0, 1.15], rotationY: -0.5, duplicable: true, deletable: true, interactive: true },
+    { id: 'cd_f_living_curtains', name: 'Living Balcony Drapery', type: 'curtains', roomId: 'living', position: [4.35, 0, -3.48], rotationY: 0, dimensions: { width: 2.8, depth: 0.14, height: 2.5 }, interactive: true },
     { id: 'cd_f_living_plant', name: 'Living Corner Plant', type: 'potted-plant', roomId: 'living', position: [3.05, 0, -3.2], rotationY: 0.4, duplicable: true, deletable: true },
+    { id: 'cd_f_living_fan', name: 'Living Ceiling Fan', type: 'ceiling-fan', roomId: 'living', position: [4.45, 0, -1.15], rotationY: 0, interactive: true, collidable: false },
+    { id: 'cd_f_living_ac', name: 'Living Split AC', type: 'split-ac', roomId: 'living', position: [2.76, 0, -1.5], rotationY: Math.PI / 2, interactive: true, collidable: false },
+    { id: 'cd_f_living_art', name: 'Living Gallery Art', type: 'wall-art', roomId: 'living', position: [6.16, 0, 0.25], rotationY: -Math.PI / 2, dimensions: { width: 1.05, depth: 0.05, height: 0.7 }, collidable: false },
 
-    // --- DINING AREA ---
+    // --- VESTIBULE ---
+    { id: 'cd_f_vestibule_mat', name: 'Foyer Welcome Mat', type: 'entrance-mat', roomId: 'vestibule', position: [3.55, 0, 2.68], rotationY: -Math.PI / 2, collidable: false },
+    { id: 'cd_f_vestibule_shoe', name: 'Foyer Shoe Console', type: 'shoe-cabinet', roomId: 'vestibule', position: [3.33, 0, 3.12], rotationY: Math.PI },
+    { id: 'cd_f_vestibule_switch', name: 'Foyer Switch Panel', type: 'electrical-panel', roomId: 'vestibule', position: [3.9, 0, 2.08], rotationY: 0, collidable: false },
+
+    // --- DINING & KITCHEN ---
     { id: 'cd_f_dining_set', name: '4-Seater Dining Set', type: 'dining-set', roomId: 'dining', position: [0.95, 0, 0.72], rotationY: Math.PI / 2 },
-    { id: 'cd_f_dining_pendant', name: 'Dining Pendant Lamp', type: 'pendant-light', roomId: 'dining', position: [0.95, 0, 0.72], rotationY: 0 },
+    { id: 'cd_f_dining_pendant', name: 'Dining Pendant Lamp', type: 'pendant-light', roomId: 'dining', position: [0.95, 0, 0.72], rotationY: 0, collidable: false },
 
-    // --- KITCHEN ---
-    { id: 'cd_f_kitchen_counter', name: 'South Kitchen Counter', type: 'kitchen-counter', roomId: 'kitchen', position: [0.92, 0, 4.55], rotationY: Math.PI / 2 },
-    { id: 'cd_f_kitchen_fridge', name: 'Double-Door Refrigerator', type: 'refrigerator', roomId: 'kitchen', position: [-0.25, 0, 2.55], rotationY: -Math.PI / 2 },
+    { id: 'cd_f_kitchen_counter', name: 'South Kitchen Counter', type: 'kitchen-counter', roomId: 'kitchen', position: [0.92, 0, 4.55], rotationY: Math.PI / 2, interactive: true },
+    { id: 'cd_f_kitchen_fridge', name: 'Double-Door Refrigerator', type: 'refrigerator', roomId: 'kitchen', position: [-0.25, 0, 2.55], rotationY: -Math.PI / 2, interactive: true },
 
-    // --- BATHROOMS ---
+    // --- BATHROOMS & UTILITY ---
     { id: 'cd_f_bath2_vanity', name: 'Bath 2 Vanity & Mirror', type: 'washbasin-vanity', roomId: 'bathroom2', position: [-5.48, 0, -4.68], rotationY: 0 },
     { id: 'cd_f_bath2_wc', name: 'Bath 2 Ceramic WC', type: 'toilet-bowl', roomId: 'bathroom2', position: [-5.48, 0, -3.8], rotationY: Math.PI / 2 },
     { id: 'cd_f_bath2_shower', name: 'Bath 2 Glass Shower', type: 'shower-enclosure', roomId: 'bathroom2', position: [-4.8, 0, -4.65], rotationY: 0 },
+    { id: 'cd_f_bath2_exhaust', name: 'Bath 2 Exhaust Fan', type: 'exhaust-fan', roomId: 'bathroom2', position: [-5.15, 0, -4.95], rotationY: 0, collidable: false },
 
     { id: 'cd_f_bath1_vanity', name: 'Bath 1 Vanity & Mirror', type: 'washbasin-vanity', roomId: 'bathroom1', position: [-4.72, 0, -0.45], rotationY: Math.PI },
     { id: 'cd_f_bath1_wc', name: 'Bath 1 Ceramic WC', type: 'toilet-bowl', roomId: 'bathroom1', position: [-4.82, 0, -1.3], rotationY: -Math.PI / 2 },
     { id: 'cd_f_bath1_shower', name: 'Bath 1 Glass Shower', type: 'shower-enclosure', roomId: 'bathroom1', position: [-5.48, 0, -0.55], rotationY: Math.PI },
+    { id: 'cd_f_bath1_exhaust', name: 'Bath 1 Exhaust Fan', type: 'exhaust-fan', roomId: 'bathroom1', position: [-5.8, 0, -1.2], rotationY: Math.PI / 2, collidable: false },
 
     { id: 'cd_f_bath3_wc', name: 'Bath 3 Ceramic WC', type: 'toilet-bowl', roomId: 'bathroom3', position: [-1.76, 0, 2.58], rotationY: Math.PI / 2 },
     { id: 'cd_f_bath3_shower', name: 'Bath 3 Glass Shower', type: 'shower-enclosure', roomId: 'bathroom3', position: [-1.15, 0, 2.7], rotationY: 0 },
+    { id: 'cd_f_bath3_exhaust', name: 'Bath 3 Exhaust Fan', type: 'exhaust-fan', roomId: 'bathroom3', position: [-1.45, 0, 3.1], rotationY: Math.PI, collidable: false },
 
     // --- PASSAGE, WASH, STORE ---
     { id: 'cd_f_passage_vanity', name: 'Passage Handwash Vanity', type: 'washbasin-vanity', roomId: 'passage', position: [-1.85, 0, 0.55], rotationY: Math.PI },

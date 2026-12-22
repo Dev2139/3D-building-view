@@ -1,7 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Footprints, Gauge, LogOut } from 'lucide-react';
+import { Footprints, Gauge, LogOut, MapPin } from 'lucide-react';
 import { getPropertyById } from '../../data/properties';
 import { useApartmentStore } from '../../store/useApartmentStore';
+import { isPointInPolygon } from '../../utils/collision';
 
 export const WalkthroughOverlay: React.FC = () => {
   const activePropertyId = useApartmentStore((s) => s.activePropertyId);
@@ -20,6 +21,14 @@ export const WalkthroughOverlay: React.FC = () => {
   const lookLastRef = useRef<{ x: number; y: number } | null>(null);
 
   const property = getPropertyById(activePropertyId);
+
+  const currentRoom = useMemo(
+    () =>
+      property.rooms.find((r) =>
+        isPointInPolygon([walkPlayerPos[0], walkPlayerPos[2]], r.polygon)
+      ) ?? null,
+    [property.rooms, walkPlayerPos]
+  );
 
   const minimapBounds = useMemo(() => {
     const xs = property.boundary.map((p) => p[0]);
@@ -43,8 +52,14 @@ export const WalkthroughOverlay: React.FC = () => {
       {/* Top HUD Instructions + Speed Control */}
       <div className="pointer-events-none absolute top-3 left-1/2 z-20 flex -translate-x-1/2 max-w-[95%] flex-wrap items-center justify-center gap-2 rounded-2xl border border-stone-700/70 bg-stone-900/90 px-3.5 py-1.5 text-[11px] font-medium text-stone-100 shadow-lg backdrop-blur-md">
         <Footprints className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+        {currentRoom && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+            <MapPin className="h-2.5 w-2.5" />
+            {currentRoom.name}
+          </span>
+        )}
         <span className="hidden sm:inline whitespace-nowrap">
-          <strong className="text-amber-300">W A S D</strong> / Arrows • Drag to look • Click doors
+          <strong className="text-amber-300">W A S D</strong> / Arrows • Drag look • Click doors/fans
         </span>
         <span className="sm:hidden whitespace-nowrap">Pads to roam • Tap doors</span>
 

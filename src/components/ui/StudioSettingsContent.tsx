@@ -51,10 +51,14 @@ export const StudioSettingsContent: React.FC = () => {
   const showWalls = useApartmentStore((s) => s.showWalls);
   const showCeiling = useApartmentStore((s) => s.showCeiling);
   const showLabels = useApartmentStore((s) => s.showLabels);
+  const dollhouseWallHeightScale = useApartmentStore((s) => s.dollhouseWallHeightScale);
+  const headBobEnabled = useApartmentStore((s) => s.headBobEnabled);
   const setShowFurniture = useApartmentStore((s) => s.setShowFurniture);
   const setShowWalls = useApartmentStore((s) => s.setShowWalls);
   const setShowCeiling = useApartmentStore((s) => s.setShowCeiling);
   const setShowLabels = useApartmentStore((s) => s.setShowLabels);
+  const setDollhouseWallHeightScale = useApartmentStore((s) => s.setDollhouseWallHeightScale);
+  const setHeadBobEnabled = useApartmentStore((s) => s.setHeadBobEnabled);
 
   const customization = useApartmentStore(
     (s) => s.customizationsByProperty[activePropertyId]
@@ -250,6 +254,7 @@ export const StudioSettingsContent: React.FC = () => {
                 { label: 'Walls', val: showWalls, set: setShowWalls },
                 { label: 'Ceiling', val: showCeiling, set: setShowCeiling },
                 { label: 'Labels', val: showLabels, set: setShowLabels },
+                { label: 'Head Bob', val: headBobEnabled, set: setHeadBobEnabled },
               ].map((t) => (
                 <button
                   key={t.label}
@@ -268,6 +273,25 @@ export const StudioSettingsContent: React.FC = () => {
                 </button>
               ))}
             </div>
+
+            {viewMode === 'dollhouse' && (
+              <div className="mt-2.5 rounded-xl border border-stone-200 bg-stone-50 p-2.5">
+                <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-stone-700">
+                  <span>Dollhouse Cutaway Wall Height</span>
+                  <span>{Math.round(dollhouseWallHeightScale * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  aria-label="Dollhouse wall height"
+                  min={0.38}
+                  max={1}
+                  step={0.04}
+                  value={dollhouseWallHeightScale}
+                  onChange={(e) => setDollhouseWallHeightScale(parseFloat(e.target.value))}
+                  className="w-full accent-stone-900"
+                />
+              </div>
+            )}
           </section>
 
           {/* Scope Selector: Global or Per-Room */}

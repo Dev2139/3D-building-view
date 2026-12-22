@@ -5,15 +5,19 @@ import { PerspectiveCamera } from '@react-three/drei';
 import { getPropertyById } from '../data/properties';
 import { useApartmentStore } from '../store/useApartmentStore';
 import { buildCollisionSegments, resolveWalkthroughCollision } from '../utils/collision';
+import { buildFurnitureCollisions } from '../utils/furnitureValidator';
 
 const EYE_HEIGHT = 1.65;
-const PLAYER_RADIUS = 0.28;
+const PLAYER_RADIUS = 0.24;
 
 export const WalkthroughController: React.FC = () => {
   const activePropertyId = useApartmentStore((s) => s.activePropertyId);
   const viewMode = useApartmentStore((s) => s.viewMode);
   const openDoors = useApartmentStore((s) => s.openDoors);
   const walkSpeed = useApartmentStore((s) => s.walkSpeed);
+  const headBobEnabled = useApartmentStore((s) => s.headBobEnabled);
+  const mods = useApartmentStore((s) => s.furnitureModsByProperty[activePropertyId] ?? {});
+  const added = useApartmentStore((s) => s.addedFurnitureByProperty[activePropertyId] ?? []);
   const mobileMoveInput = useApartmentStore((s) => s.mobileMoveInput);
   const mobileLookDelta = useApartmentStore((s) => s.mobileLookDelta);
   const cameraResetTick = useApartmentStore((s) => s.cameraResetTick);
@@ -33,10 +37,15 @@ export const WalkthroughController: React.FC = () => {
   const lastPointerRef = useRef({ x: 0, y: 0 });
   const lastMobileLookTick = useRef(0);
   const minimapTimerRef = useRef(0);
+  const bobPhaseRef = useRef(0);
 
   const collisionSegments = useMemo(
     () => buildCollisionSegments(property, openDoors),
     [property, openDoors]
+  );
+  const furnitureCircles = useMemo(
+    () => buildFurnitureCollisions(property, mods, added),
+    [property, mods, added]
   );
 
   // Reset position on enter, property switch, or reset button
@@ -172,9 +181,17 @@ export const WalkthroughController: React.FC = () => {
         ],
         PLAYER_RADIUS,
         collisionSegments,
-        property.boundary
+        property.boundary,
+        furnitureCircles
       );
-      posRef.current.set(nextX, EYE_HEIGHT, nextZ);
+      const speedMag = velocityRef.current.length();
+      bobPhaseRef.current += dt * Math.min(12, 4 + speedMag * 2.2);
+      const bobY = headBobEnabled
+        ? Math.sin(bobPhaseRef.current) * 0.014 * Math.min(1, speedMag / 2.5)
+        : 0;
+      posRef.current.set(nextX, EYE_HEIGHT + bobY, nextZ);
+    } else {
+      posRef.current.y = THREE.MathUtils.lerp(posRef.current.y, EYE_HEIGHT, 1 - Math.exp(-8 * dt));
     }
 
     camera.position.copy(posRef.current);
@@ -200,7 +217,7 @@ export const WalkthroughController: React.FC = () => {
     <PerspectiveCamera
       makeDefault
       position={property.walkthroughSpawn.position}
-      fov={64}
+      fov={58}
       near={0.08}
       far={64}
     />

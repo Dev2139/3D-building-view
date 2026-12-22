@@ -1,10 +1,24 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { Component, ReactNode, Suspense, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { ContactShadows, Environment } from '@react-three/drei';
 import { getPropertyById } from '../data/properties';
 import { GRAPHICS_PRESETS, LIGHTING_PRESETS } from '../data/materials';
+import { HDRI_REGISTRY } from '../data/assetRegistry';
 import { useApartmentStore } from '../store/useApartmentStore';
+
+class HdriErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    return this.state.hasError ? this.props.fallback : this.props.children;
+  }
+}
 
 function kelvinToHex(kelvin: number): string {
   // Approximate warm-to-cool architectural light tint (2700K..6500K)
@@ -66,6 +80,34 @@ export const SceneLighting: React.FC = () => {
   const isTransparentExport =
     exportRequest?.kind === 'transparent-png';
 
+  const hdriUrl = useMemo(() => {
+    switch (custom.lightingPreset) {
+      case 'night-mode':
+        return HDRI_REGISTRY.night_warm.url;
+      case 'golden-hour':
+      case 'evening-lighting':
+        return HDRI_REGISTRY.golden_hour.url;
+      case 'afternoon-light':
+        return HDRI_REGISTRY.clear_sky.url;
+      default:
+        return HDRI_REGISTRY.studio_day.url;
+    }
+  }, [custom.lightingPreset]);
+
+  const fallbackEnv = (
+    <Environment resolution={128} frames={1}>
+      <color attach="background" args={[preset.isNight ? '#111827' : '#f3efe8']} />
+      <mesh position={[0, 9, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[24, 24]} />
+        <meshBasicMaterial color={preset.isNight ? '#334155' : '#ffffff'} />
+      </mesh>
+      <mesh position={[12, 4, 6]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[14, 9]} />
+        <meshBasicMaterial color={preset.isNight ? '#475569' : '#fff5e4'} />
+      </mesh>
+    </Environment>
+  );
+
   return (
     <>
       {!isTransparentExport && (
@@ -122,9 +164,11 @@ export const SceneLighting: React.FC = () => {
         );
       })}
 
-      {/* Ground Contact Shadows (disabled in Performance preset) */}
+      {/* Ground Contact Shadows (baked once per property/shadow update; disabled in Performance preset) */}
       {graphics.enableContactShadows && (
         <ContactShadows
+          key={`${property.id}-${graphicsPreset}`}
+          frames={1}
           position={[0, -property.slabThickness - 0.005, 0]}
           opacity={custom.shadowIntensity}
           scale={26}
@@ -135,18 +179,20 @@ export const SceneLighting: React.FC = () => {
         />
       )}
 
-      {/* Procedural Architectural Studio IBL Reflections */}
-      <Environment resolution={graphicsPreset === 'ultra' ? 256 : 128} frames={1}>
-        <color attach="background" args={[preset.isNight ? '#111827' : '#f3efe8']} />
-        <mesh position={[0, 9, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[24, 24]} />
-          <meshBasicMaterial color={preset.isNight ? '#334155' : '#ffffff'} />
-        </mesh>
-        <mesh position={[12, 4, 6]} rotation={[0, -Math.PI / 2, 0]}>
-          <planeGeometry args={[14, 9]} />
-          <meshBasicMaterial color={preset.isNight ? '#475569' : '#fff5e4'} />
-        </mesh>
-      </Environment>
+      {/* Photorealistic CC0 HDRI Reflections (fast studio IBL in Performance mode) */}
+      {graphicsPreset === 'performance' ? (
+        fallbackEnv
+      ) : (
+        <HdriErrorBoundary fallback={fallbackEnv}>
+          <Suspense fallback={fallbackEnv}>
+            <Environment
+              files={hdriUrl}
+              environmentIntensity={preset.isNight ? 0.42 : 0.72}
+              frames={1}
+            />
+          </Suspense>
+        </HdriErrorBoundary>
+      )}
     </>
   );
 };

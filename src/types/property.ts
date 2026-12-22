@@ -53,6 +53,7 @@ export type CountertopMaterialId =
 export type InteriorThemeId =
   | 'original'
   | 'modern-luxury'
+  | 'contemporary-indian'
   | 'minimalist'
   | 'scandinavian'
   | 'contemporary'
@@ -171,7 +172,15 @@ export type FurnitureType =
   | 'curtains'
   | 'pendant-light'
   | 'puja-console'
-  | 'accent-chair';
+  | 'accent-chair'
+  | 'ceiling-fan'
+  | 'split-ac'
+  | 'dressing-table'
+  | 'shoe-cabinet'
+  | 'entrance-mat'
+  | 'wall-art'
+  | 'electrical-panel'
+  | 'exhaust-fan';
 
 export interface FurnitureConfig {
   id: string;
@@ -190,6 +199,8 @@ export interface FurnitureConfig {
   materialId?: FurnitureMaterialId;
   duplicable?: boolean;
   deletable?: boolean;
+  interactive?: boolean;
+  collidable?: boolean;
 }
 
 export interface FurnitureModification {

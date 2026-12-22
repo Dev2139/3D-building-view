@@ -1,7 +1,114 @@
 import * as THREE from 'three';
-import { FloorMaterialId, WallMaterialId } from '../types/property';
+import { FloorMaterialId, FurnitureMaterialId, WallMaterialId } from '../types/property';
+import { TEXTURE_REGISTRY } from '../data/assetRegistry';
 
 const textureCache = new Map<string, THREE.CanvasTexture>();
+const imageTextureCache = new Map<string, THREE.Texture>();
+const textureLoader = new THREE.TextureLoader();
+
+export interface PbrMapSet {
+  map: THREE.Texture | null;
+  normalMap: THREE.Texture | null;
+  roughnessMap: THREE.Texture | null;
+}
+
+function loadUrlTexture(
+  url: string | undefined,
+  repeatX: number,
+  repeatY: number,
+  isColor: boolean,
+  anisotropy: number
+): Promise<THREE.Texture | null> {
+  if (!url) return Promise.resolve(null);
+  const key = `${url}|${repeatX.toFixed(2)}|${repeatY.toFixed(2)}|${isColor ? 'c' : 'd'}|${anisotropy}`;
+  const existing = imageTextureCache.get(key);
+  if (existing) return Promise.resolve(existing);
+
+  return new Promise((resolve) => {
+    textureLoader.load(
+      url,
+      (tex) => {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        tex.anisotropy = anisotropy;
+        tex.generateMipmaps = true;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        imageTextureCache.set(key, tex);
+        resolve(tex);
+      },
+      undefined,
+      () => resolve(null)
+    );
+  });
+}
+
+export async function loadPbrMapSet(
+  registryKey: string,
+  anisotropy = 8,
+  includeDetailMaps = true,
+  repeatOverride?: [number, number]
+): Promise<PbrMapSet> {
+  const def = TEXTURE_REGISTRY[registryKey];
+  if (!def) return { map: null, normalMap: null, roughnessMap: null };
+
+  const rx = repeatOverride ? repeatOverride[0] : def.repeatScale;
+  const ry = repeatOverride ? repeatOverride[1] : def.repeatScale;
+
+  const [map, normalMap, roughnessMap] = await Promise.all([
+    loadUrlTexture(def.diff, rx, ry, true, anisotropy),
+    includeDetailMaps ? loadUrlTexture(def.normal, rx, ry, false, anisotropy) : Promise.resolve(null),
+    includeDetailMaps ? loadUrlTexture(def.roughness, rx, ry, false, anisotropy) : Promise.resolve(null),
+  ]);
+
+  return { map, normalMap, roughnessMap };
+}
+
+export async function loadFloorPbrMaps(
+  floorId: FloorMaterialId,
+  anisotropy = 8,
+  includeDetailMaps = true
+): Promise<PbrMapSet> {
+  return loadPbrMapSet(floorId, anisotropy, includeDetailMaps);
+}
+
+export async function loadWallPbrMaps(
+  wallId: WallMaterialId,
+  anisotropy = 4,
+  includeDetailMaps = true
+): Promise<PbrMapSet> {
+  if (wallId === 'concrete') {
+    return loadPbrMapSet('concrete-floor', anisotropy, includeDetailMaps, [1.2, 1.2]);
+  }
+  if (wallId === 'wood-panel') {
+    return loadPbrMapSet('natural-oak', anisotropy, includeDetailMaps, [1.5, 1.5]);
+  }
+  return loadPbrMapSet('wall-plaster', anisotropy, includeDetailMaps, [1.5, 1.5]);
+}
+
+export async function loadFurniturePbrMaps(
+  matType: FurnitureMaterialId,
+  anisotropy = 4,
+  includeDetailMaps = true
+): Promise<PbrMapSet> {
+  switch (matType) {
+    case 'fabric':
+      return loadPbrMapSet('fabric-pattern', anisotropy, includeDetailMaps);
+    case 'leather':
+      return loadPbrMapSet('fabric-leather', anisotropy, includeDetailMaps);
+    case 'velvet':
+      return loadPbrMapSet('fabric-velvet', anisotropy, includeDetailMaps);
+    case 'natural-wood':
+      return loadPbrMapSet('natural-oak', anisotropy, includeDetailMaps, [1.4, 1.4]);
+    case 'dark-wood':
+      return loadPbrMapSet('dark-walnut', anisotropy, includeDetailMaps, [1.4, 1.4]);
+    default:
+      return { map: null, normalMap: null, roughnessMap: null };
+  }
+}
 
 function createCanvas(size = 512): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas');

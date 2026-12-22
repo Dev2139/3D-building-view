@@ -78,6 +78,7 @@ interface ApartmentState {
   transformMode: TransformMode;
   gridSnap: boolean;
   openDoors: Record<string, boolean>;
+  interactiveStates: Record<string, boolean>;
 
   // Visibility & Cutaway
   showFurniture: boolean;
@@ -85,6 +86,7 @@ interface ApartmentState {
   showCeiling: boolean;
   showLabels: boolean;
   cutawayMode: CutawayMode;
+  dollhouseWallHeightScale: number;
   autoRotate: boolean;
 
   // Graphics & Rendering
@@ -103,6 +105,7 @@ interface ApartmentState {
 
   // Walkthrough & Cinematic Tour
   walkSpeed: number;
+  headBobEnabled: boolean;
   walkPlayerPos: Vec3;
   walkPlayerYaw: number;
   cinematicPlaying: boolean;
@@ -144,12 +147,14 @@ interface ApartmentState {
   setTransformMode: (mode: TransformMode) => void;
   setGridSnap: (snap: boolean) => void;
   toggleDoor: (doorId: string) => void;
+  toggleInteractiveState: (id: string, defaultValue?: boolean) => void;
 
   setShowFurniture: (show: boolean) => void;
   setShowWalls: (show: boolean) => void;
   setShowCeiling: (show: boolean) => void;
   setShowLabels: (show: boolean) => void;
   setCutawayMode: (mode: CutawayMode) => void;
+  setDollhouseWallHeightScale: (scale: number) => void;
   setAutoRotate: (enabled: boolean) => void;
   setGraphicsPreset: (preset: GraphicsPresetId) => void;
   setStudioTab: (tab: StudioTab) => void;
@@ -168,6 +173,7 @@ interface ApartmentState {
   redo: () => void;
 
   setWalkSpeed: (speed: number) => void;
+  setHeadBobEnabled: (enabled: boolean) => void;
   setWalkPlayerPose: (pos: Vec3, yaw: number) => void;
   setCinematicPlaying: (playing: boolean) => void;
   setCinematicIndex: (idx: number) => void;
@@ -232,12 +238,14 @@ export const useApartmentStore = create<ApartmentState>((set, get) => ({
   transformMode: 'translate',
   gridSnap: true,
   openDoors: {},
+  interactiveStates: {},
 
   showFurniture: true,
   showWalls: true,
   showCeiling: false,
   showLabels: true,
   cutawayMode: 'smart-transparent',
+  dollhouseWallHeightScale: 0.72,
   autoRotate: false,
 
   graphicsPreset: initialGlobal?.graphicsPreset ?? detectDefaultGraphicsPreset(),
@@ -252,6 +260,7 @@ export const useApartmentStore = create<ApartmentState>((set, get) => ({
   redoStack: [],
 
   walkSpeed: 3.2,
+  headBobEnabled: true,
   walkPlayerPos: getPropertyById(initialGlobal?.activePropertyId ?? DEFAULT_PROPERTY_ID).walkthroughSpawn.position,
   walkPlayerYaw: getPropertyById(initialGlobal?.activePropertyId ?? DEFAULT_PROPERTY_ID).walkthroughSpawn.yaw,
   cinematicPlaying: false,
@@ -292,6 +301,7 @@ export const useApartmentStore = create<ApartmentState>((set, get) => ({
         hoveredRoomId: null,
         selectedObjectId: null,
         openDoors: {},
+        interactiveStates: {},
         measurementPoints: [],
         cinematicPlaying: false,
         cinematicIndex: 0,
@@ -359,11 +369,24 @@ export const useApartmentStore = create<ApartmentState>((set, get) => ({
       },
     })),
 
+  toggleInteractiveState: (id, defaultValue = false) =>
+    set((state) => {
+      const current = state.interactiveStates[id] ?? defaultValue;
+      return {
+        interactiveStates: {
+          ...state.interactiveStates,
+          [id]: !current,
+        },
+      };
+    }),
+
   setShowFurniture: (showFurniture) => set({ showFurniture }),
   setShowWalls: (showWalls) => set({ showWalls }),
   setShowCeiling: (showCeiling) => set({ showCeiling }),
   setShowLabels: (showLabels) => set({ showLabels }),
   setCutawayMode: (cutawayMode) => set({ cutawayMode }),
+  setDollhouseWallHeightScale: (dollhouseWallHeightScale) =>
+    set({ dollhouseWallHeightScale: Math.max(0.35, Math.min(1, dollhouseWallHeightScale)) }),
   setAutoRotate: (autoRotate) => set({ autoRotate }),
 
   setGraphicsPreset: (graphicsPreset) => {
@@ -640,6 +663,7 @@ export const useApartmentStore = create<ApartmentState>((set, get) => ({
   },
 
   setWalkSpeed: (walkSpeed) => set({ walkSpeed }),
+  setHeadBobEnabled: (headBobEnabled) => set({ headBobEnabled }),
   setWalkPlayerPose: (walkPlayerPos, walkPlayerYaw) => set({ walkPlayerPos, walkPlayerYaw }),
   setCinematicPlaying: (cinematicPlaying) => set({ cinematicPlaying }),
   setCinematicIndex: (cinematicIndex) => set({ cinematicIndex }),

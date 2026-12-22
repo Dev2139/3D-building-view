@@ -4,6 +4,7 @@ import { TransformControls } from '@react-three/drei';
 import {
   FurnitureConfig,
   FurnitureModification,
+  GraphicsPresetId,
   PropertyConfig,
   PropertyCustomization,
 } from '../../types/property';
@@ -11,16 +12,21 @@ import { useApartmentStore } from '../../store/useApartmentStore';
 import {
   BedsideTable,
   DoubleBed,
+  DressingTable,
+  SplitAC,
   TVUnit,
   Wardrobe,
 } from './BedroomFurniture';
 import {
   AreaRug,
+  CeilingFan,
   CoffeeTablePair,
   Curtains,
+  ElectricalPanel,
   FloorLamp,
   LShapedSofa,
   PottedPlant,
+  WallArt,
 } from './LivingFurniture';
 import {
   DiningSet,
@@ -35,6 +41,9 @@ import {
   AccentChair,
   BalconyChair,
   BalconyTable,
+  EntranceMat,
+  ExhaustFan,
+  ShoeCabinet,
   ShowerEnclosure,
   ToiletBowl,
   WashbasinVanity,
@@ -44,14 +53,24 @@ interface SelectableFurnitureProps {
   config: FurnitureConfig;
   mod?: FurnitureModification;
   custom: PropertyCustomization;
+  graphicsPreset: GraphicsPresetId;
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
   wireframe: boolean;
 }
+
+const DEFAULT_ACTIVE_ON = new Set([
+  'ceiling-fan',
+  'split-ac',
+  'tv-unit',
+  'floor-lamp',
+  'bedside-table',
+]);
 
 const SelectableFurnitureItem: React.FC<SelectableFurnitureProps> = ({
   config,
   mod,
   custom,
+  graphicsPreset,
   bounds,
   wireframe,
 }) => {
@@ -59,7 +78,9 @@ const SelectableFurnitureItem: React.FC<SelectableFurnitureProps> = ({
   const selectedObjectId = useApartmentStore((s) => s.selectedObjectId);
   const transformMode = useApartmentStore((s) => s.transformMode);
   const gridSnap = useApartmentStore((s) => s.gridSnap);
+  const interactiveState = useApartmentStore((s) => s.interactiveStates[config.id]);
   const selectObject = useApartmentStore((s) => s.selectObject);
+  const toggleInteractiveState = useApartmentStore((s) => s.toggleInteractiveState);
   const modifyFurniture = useApartmentStore((s) => s.modifyFurniture);
 
   const [hovered, setHovered] = useState(false);
@@ -68,6 +89,9 @@ const SelectableFurnitureItem: React.FC<SelectableFurnitureProps> = ({
   if (mod?.hidden) return null;
 
   const isSelected = selectedObjectId === config.id;
+  const defaultActive = DEFAULT_ACTIVE_ON.has(config.type);
+  const isActive = interactiveState ?? defaultActive;
+
   const mergedConfig: FurnitureConfig = {
     ...config,
     position: mod?.position ?? config.position,
@@ -82,54 +106,208 @@ const SelectableFurnitureItem: React.FC<SelectableFurnitureProps> = ({
     viewMode !== 'cinematic' &&
     viewMode !== 'measurement';
 
+  const canInteractInWalkthrough =
+    Boolean(config.interactive) ||
+    config.type === 'wardrobe' ||
+    config.type === 'kitchen-counter' ||
+    config.type === 'refrigerator' ||
+    config.type === 'curtains' ||
+    config.type === 'ceiling-fan' ||
+    config.type === 'tv-unit' ||
+    config.type === 'split-ac' ||
+    config.type === 'floor-lamp';
+
   const renderMesh = () => {
     switch (mergedConfig.type) {
       case 'double-bed':
-        return <DoubleBed config={mergedConfig} custom={custom} wireframe={wireframe} />;
+        return (
+          <DoubleBed
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            wireframe={wireframe}
+          />
+        );
       case 'bedside-table':
-        return <BedsideTable config={mergedConfig} custom={custom} wireframe={wireframe} />;
+        return (
+          <BedsideTable
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            isActive={isActive}
+            wireframe={wireframe}
+          />
+        );
       case 'wardrobe':
-        return <Wardrobe config={mergedConfig} custom={custom} wireframe={wireframe} />;
+        return (
+          <Wardrobe
+            config={mergedConfig}
+            custom={custom}
+            isActive={isActive}
+            wireframe={wireframe}
+          />
+        );
       case 'tv-unit':
-        return <TVUnit config={mergedConfig} custom={custom} wireframe={wireframe} />;
+        return (
+          <TVUnit
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            isActive={isActive}
+            wireframe={wireframe}
+          />
+        );
+      case 'dressing-table':
+        return (
+          <DressingTable
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            wireframe={wireframe}
+          />
+        );
+      case 'split-ac':
+        return (
+          <SplitAC
+            config={mergedConfig}
+            custom={custom}
+            isActive={isActive}
+            wireframe={wireframe}
+          />
+        );
       case 'l-sofa':
-        return <LShapedSofa config={mergedConfig} custom={custom} wireframe={wireframe} />;
+        return (
+          <LShapedSofa
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            wireframe={wireframe}
+          />
+        );
       case 'coffee-table-pair':
-        return <CoffeeTablePair config={mergedConfig} custom={custom} wireframe={wireframe} />;
+        return (
+          <CoffeeTablePair
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            wireframe={wireframe}
+          />
+        );
       case 'area-rug':
         return <AreaRug config={mergedConfig} custom={custom} wireframe={wireframe} />;
       case 'floor-lamp':
-        return <FloorLamp wireframe={wireframe} />;
+        return <FloorLamp isActive={isActive} wireframe={wireframe} />;
       case 'curtains':
-        return <Curtains config={mergedConfig} custom={custom} wireframe={wireframe} />;
+        return (
+          <Curtains
+            config={mergedConfig}
+            custom={custom}
+            isActive={isActive}
+            wireframe={wireframe}
+          />
+        );
       case 'potted-plant':
-        return <PottedPlant config={mergedConfig} custom={custom} wireframe={wireframe} />;
+        return (
+          <PottedPlant
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            wireframe={wireframe}
+          />
+        );
+      case 'ceiling-fan':
+        return (
+          <CeilingFan
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            isActive={isActive}
+            wireframe={wireframe}
+          />
+        );
+      case 'wall-art':
+        return (
+          <WallArt
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            wireframe={wireframe}
+          />
+        );
+      case 'electrical-panel':
+        return <ElectricalPanel config={mergedConfig} custom={custom} />;
       case 'dining-set':
-        return <DiningSet config={mergedConfig} custom={custom} wireframe={wireframe} />;
+        return (
+          <DiningSet
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            wireframe={wireframe}
+          />
+        );
       case 'pendant-light':
-        return <PendantLight />;
+        return <PendantLight graphicsPreset={graphicsPreset} wireframe={wireframe} />;
       case 'kitchen-counter':
-        return <KitchenCounter config={mergedConfig} custom={custom} wireframe={wireframe} />;
+        return (
+          <KitchenCounter
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            isActive={isActive}
+            wireframe={wireframe}
+          />
+        );
       case 'refrigerator':
-        return <Refrigerator config={mergedConfig} custom={custom} wireframe={wireframe} />;
+        return (
+          <Refrigerator
+            config={mergedConfig}
+            custom={custom}
+            isActive={isActive}
+            wireframe={wireframe}
+          />
+        );
       case 'washing-machine':
         return <WashingMachine wireframe={wireframe} />;
       case 'store-shelving':
         return <StoreShelving wireframe={wireframe} />;
       case 'puja-console':
-        return <PujaConsole wireframe={wireframe} />;
+        return <PujaConsole graphicsPreset={graphicsPreset} wireframe={wireframe} />;
       case 'toilet-bowl':
         return <ToiletBowl wireframe={wireframe} />;
       case 'washbasin-vanity':
         return <WashbasinVanity wireframe={wireframe} />;
       case 'shower-enclosure':
         return <ShowerEnclosure wireframe={wireframe} />;
+      case 'exhaust-fan':
+        return <ExhaustFan wireframe={wireframe} />;
       case 'balcony-chair':
-        return <BalconyChair config={mergedConfig} wireframe={wireframe} />;
+        return (
+          <BalconyChair
+            config={mergedConfig}
+            graphicsPreset={graphicsPreset}
+            wireframe={wireframe}
+          />
+        );
       case 'accent-chair':
-        return <AccentChair config={mergedConfig} wireframe={wireframe} />;
+        return (
+          <AccentChair
+            config={mergedConfig}
+            graphicsPreset={graphicsPreset}
+            wireframe={wireframe}
+          />
+        );
       case 'balcony-table':
-        return <BalconyTable config={mergedConfig} wireframe={wireframe} />;
+        return (
+          <BalconyTable
+            config={mergedConfig}
+            graphicsPreset={graphicsPreset}
+            wireframe={wireframe}
+          />
+        );
+      case 'shoe-cabinet':
+        return <ShoeCabinet config={mergedConfig} wireframe={wireframe} />;
+      case 'entrance-mat':
+        return <EntranceMat config={mergedConfig} wireframe={wireframe} />;
       default:
         return null;
     }
@@ -138,7 +316,6 @@ const SelectableFurnitureItem: React.FC<SelectableFurnitureProps> = ({
   const commitTransform = () => {
     const obj = groupRef.current;
     if (!obj) return;
-    // Clamp inside apartment envelope & keep resting on floor Y
     const clampedX = THREE.MathUtils.clamp(obj.position.x, bounds.minX, bounds.maxX);
     const clampedZ = THREE.MathUtils.clamp(obj.position.z, bounds.minZ, bounds.maxZ);
     obj.position.set(clampedX, mergedConfig.position[1], clampedZ);
@@ -157,12 +334,18 @@ const SelectableFurnitureItem: React.FC<SelectableFurnitureProps> = ({
       rotation={[0, mergedConfig.rotationY, 0]}
       scale={mergedConfig.scale ?? [1, 1, 1]}
       onClick={(e) => {
-        if (!canSelect) return;
         e.stopPropagation();
+        if (viewMode === 'walkthrough') {
+          if (canInteractInWalkthrough) {
+            toggleInteractiveState(config.id, defaultActive);
+          }
+          return;
+        }
+        if (!canSelect) return;
         selectObject(isSelected ? null : config.id);
       }}
       onPointerOver={(e) => {
-        if (!canSelect) return;
+        if (!canSelect && !(viewMode === 'walkthrough' && canInteractInWalkthrough)) return;
         e.stopPropagation();
         setHovered(true);
         document.body.style.cursor = 'pointer';
@@ -175,7 +358,7 @@ const SelectableFurnitureItem: React.FC<SelectableFurnitureProps> = ({
       {renderMesh()}
 
       {/* Selection / Hover Ring Highlight */}
-      {(isSelected || hovered) && (
+      {(isSelected || hovered) && canSelect && (
         <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.48, 0.56, 32]} />
           <meshBasicMaterial
@@ -219,6 +402,7 @@ export const FurnitureManager: React.FC<{ property: PropertyConfig; wireframe: b
   const custom = useApartmentStore(
     (s) => s.customizationsByProperty[property.id] ?? property.defaultCustomization
   );
+  const graphicsPreset = useApartmentStore((s) => s.graphicsPreset);
   const mods = useApartmentStore((s) => s.furnitureModsByProperty[property.id] ?? {});
   const added = useApartmentStore((s) => s.addedFurnitureByProperty[property.id] ?? []);
 
@@ -241,6 +425,7 @@ export const FurnitureManager: React.FC<{ property: PropertyConfig; wireframe: b
           config={item}
           mod={mods[item.id]}
           custom={custom}
+          graphicsPreset={graphicsPreset}
           bounds={bounds}
           wireframe={wireframe}
         />

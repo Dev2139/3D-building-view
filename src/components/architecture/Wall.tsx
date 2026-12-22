@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { WallConfig, WallMaterialId } from '../../types/property';
 import { WALL_MATERIALS } from '../../data/materials';
 import { useApartmentStore } from '../../store/useApartmentStore';
+import { useWallPbrMaps } from '../../hooks/usePbrMaps';
 import { getWallBumpTexture } from '../../utils/textures';
 import { Door } from './Door';
 import { Window } from './Window';
@@ -29,7 +30,9 @@ export const Wall: React.FC<WallProps> = ({
 }) => {
   const viewMode = useApartmentStore((s) => s.viewMode);
   const cutawayMode = useApartmentStore((s) => s.cutawayMode);
+  const dollhouseWallHeightScale = useApartmentStore((s) => s.dollhouseWallHeightScale);
   const showCeiling = useApartmentStore((s) => s.showCeiling);
+  const graphicsPreset = useApartmentStore((s) => s.graphicsPreset);
   const addMeasurementPoint = useApartmentStore((s) => s.addMeasurementPoint);
 
   const meshRef = useRef<THREE.Mesh>(null);
@@ -39,7 +42,12 @@ export const Wall: React.FC<WallProps> = ({
 
   const fullHeight = wall.height ?? defaultWallHeight;
   const isHalfHeight = cutawayMode === 'half-height' && wall.kind !== 'parapet';
-  const effectiveHeight = isHalfHeight ? Math.min(fullHeight, 1.32) : fullHeight;
+  const isDollhouse = viewMode === 'dollhouse' && wall.kind !== 'parapet';
+  const effectiveHeight = isHalfHeight
+    ? Math.min(fullHeight, 1.32)
+    : isDollhouse
+    ? Math.max(1.05, fullHeight * dollhouseWallHeightScale)
+    : fullHeight;
 
   const { length, angle, geometry, midpoint, normal, skirtingSegments } = useMemo(() => {
     const dx = wall.end[0] - wall.start[0];
@@ -126,7 +134,9 @@ export const Wall: React.FC<WallProps> = ({
   }, [geometry]);
 
   const bumpMap = useMemo(() => getWallBumpTexture(wallMaterialId), [wallMaterialId]);
+  const wallPbrMaps = useWallPbrMaps(wallMaterialId, graphicsPreset);
   const matSpec = WALL_MATERIALS.find((m) => m.id === wallMaterialId) ?? WALL_MATERIALS[0];
+  const hasRealNormal = Boolean(wallPbrMaps.normalMap);
 
   useFrame((_, delta) => {
     if (!matRef.current || !meshRef.current) return;
@@ -194,8 +204,11 @@ export const Wall: React.FC<WallProps> = ({
           color={effectiveWallColor}
           roughness={matSpec.roughness}
           metalness={matSpec.metalness}
-          bumpMap={bumpMap}
-          bumpScale={wallMaterialId === 'wood-panel' ? 0.012 : 0.005}
+          normalMap={wallPbrMaps.normalMap}
+          normalScale={new THREE.Vector2(0.28, 0.28)}
+          roughnessMap={wallPbrMaps.roughnessMap}
+          bumpMap={hasRealNormal ? null : bumpMap}
+          bumpScale={hasRealNormal ? 0 : wallMaterialId === 'wood-panel' ? 0.012 : 0.005}
           wireframe={wireframe}
           transparent={false}
           opacity={1}

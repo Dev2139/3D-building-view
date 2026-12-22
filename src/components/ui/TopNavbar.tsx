@@ -154,7 +154,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 <ChevronDown className="h-3.5 w-3.5 text-stone-500" />
               </div>
               <p className="text-[10px] text-stone-500 whitespace-nowrap">
-                {property.bedrooms}BHK • {property.bathrooms} Bath
+                Devdhara Technologies • {property.bedrooms}BHK
               </p>
             </div>
           </button>

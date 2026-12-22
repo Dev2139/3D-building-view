@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { FloorMaterialId, PropertyConfig, RoomConfig } from '../../types/property';
+import { FloorMaterialId, GraphicsPresetId, PropertyConfig, RoomConfig } from '../../types/property';
 import { FLOOR_MATERIALS, GRAPHICS_PRESETS } from '../../data/materials';
 import { useApartmentStore } from '../../store/useApartmentStore';
+import { useFloorPbrMaps } from '../../hooks/usePbrMaps';
 import { createFloorShape } from '../../utils/geometry';
 import { getFloorBumpTexture, getFloorTexture } from '../../utils/textures';
 
@@ -10,6 +11,7 @@ interface RoomFloorMeshProps {
   room: RoomConfig;
   materialType: FloorMaterialId;
   anisotropy: number;
+  graphicsPreset: GraphicsPresetId;
   wireframe?: boolean;
 }
 
@@ -17,6 +19,7 @@ const RoomFloorMesh: React.FC<RoomFloorMeshProps> = ({
   room,
   materialType,
   anisotropy,
+  graphicsPreset,
   wireframe = false,
 }) => {
   const selectedRoomId = useApartmentStore((s) => s.selectedRoomId);
@@ -56,7 +59,9 @@ const RoomFloorMesh: React.FC<RoomFloorMeshProps> = ({
 
   const texture = useMemo(() => getFloorTexture(materialType, anisotropy), [materialType, anisotropy]);
   const bumpMap = useMemo(() => getFloorBumpTexture(materialType), [materialType]);
+  const pbrMaps = useFloorPbrMaps(materialType, graphicsPreset);
   const matSpec = FLOOR_MATERIALS.find((m) => m.id === materialType) ?? FLOOR_MATERIALS[0];
+  const hasRealNormal = Boolean(pbrMaps.normalMap);
 
   return (
     <group>
@@ -87,11 +92,15 @@ const RoomFloorMesh: React.FC<RoomFloorMeshProps> = ({
         }}
       >
         <meshStandardMaterial
-          map={texture}
-          bumpMap={bumpMap}
-          bumpScale={0.006}
-          roughness={matSpec.roughness}
+          map={pbrMaps.map ?? texture}
+          normalMap={pbrMaps.normalMap}
+          normalScale={new THREE.Vector2(0.45, 0.45)}
+          bumpMap={hasRealNormal ? null : bumpMap}
+          bumpScale={hasRealNormal ? 0 : 0.006}
+          roughnessMap={pbrMaps.roughnessMap}
+          roughness={pbrMaps.roughnessMap ? Math.max(0.22, matSpec.roughness * 0.95) : matSpec.roughness}
           metalness={matSpec.metalness}
+          envMapIntensity={matSpec.roughness < 0.35 ? 1.15 : 0.65}
           wireframe={wireframe}
           emissive={isSelected ? '#d97706' : isHovered ? '#78716c' : '#000000'}
           emissiveIntensity={isSelected ? 0.14 : isHovered ? 0.07 : 0}
@@ -147,6 +156,31 @@ export const Floor: React.FC<FloorProps> = ({ property, wireframe = false }) => 
     };
   }, [slabGeometry, planterGeometries]);
 
+  const transitionStrips = useMemo(() => {
+    const strips: { id: string; x: number; z: number; angle: number; width: number }[] = [];
+    for (const wall of property.walls) {
+      const dx = wall.end[0] - wall.start[0];
+      const dz = wall.end[1] - wall.start[1];
+      const len = Math.hypot(dx, dz) || 1;
+      const ux = dx / len;
+      const uz = dz / len;
+      const angle = Math.atan2(dz, dx);
+      for (const op of wall.openings) {
+        if (op.type === 'door' || op.type === 'sliding-door') {
+          const dist = op.offset + op.width / 2;
+          strips.push({
+            id: `${wall.id}-${op.id}-strip`,
+            x: wall.start[0] + ux * dist,
+            z: wall.start[1] + uz * dist,
+            angle,
+            width: op.width - 0.06,
+          });
+        }
+      }
+    }
+    return strips;
+  }, [property.walls]);
+
   const showColumns = showWalls && cutawayMode !== 'furniture-only';
 
   return (
@@ -194,6 +228,19 @@ export const Floor: React.FC<FloorProps> = ({ property, wireframe = false }) => 
           );
         })}
 
+      {/* Floor Transition Strips at Door Thresholds */}
+      {transitionStrips.map((s) => (
+        <mesh
+          key={s.id}
+          position={[s.x, 0.008, s.z]}
+          rotation={[0, -s.angle, 0]}
+          receiveShadow
+        >
+          <boxGeometry args={[s.width, 0.005, 0.045]} />
+          <meshStandardMaterial color="#b99c6b" metalness={0.78} roughness={0.28} wireframe={wireframe} />
+        </mesh>
+      ))}
+
       {/* Individual Room Floor Polygons */}
       {property.rooms.map((room) => {
         const roomOverride = customization.roomFloorMaterials[room.id];
@@ -223,6 +270,7 @@ export const Floor: React.FC<FloorProps> = ({ property, wireframe = false }) => 
             room={room}
             materialType={mat}
             anisotropy={anisotropy}
+            graphicsPreset={graphicsPreset}
             wireframe={wireframe}
           />
         );

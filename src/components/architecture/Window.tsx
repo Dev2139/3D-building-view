@@ -48,28 +48,42 @@ export const Window: React.FC<WindowProps> = ({
         <meshStandardMaterial color={frameColor} metalness={0.58} roughness={0.32} wireframe={wireframe} />
       </mesh>
 
+      {/* Sliding Track Bottom Rail */}
+      <mesh position={[0, -opening.height / 2 + 0.036, 0]}>
+        <boxGeometry args={[opening.width - 0.02, 0.014, frameDepth * 0.85]} />
+        <meshStandardMaterial color="#71717a" metalness={0.75} roughness={0.28} wireframe={wireframe} />
+      </mesh>
+
       {/* Mullions */}
       {panes > 1 &&
         Array.from({ length: panes - 1 }).map((_, idx) => {
           const x = -innerW / 2 + ((idx + 1) * innerW) / panes;
           return (
-            <mesh key={idx} position={[x, 0, 0]} castShadow>
-              <boxGeometry args={[0.034, innerH, frameDepth * 0.78]} />
-              <meshStandardMaterial color={frameColor} metalness={0.58} roughness={0.32} wireframe={wireframe} />
-            </mesh>
+            <group key={idx} position={[x, 0, 0]}>
+              <mesh castShadow>
+                <boxGeometry args={[0.034, innerH, frameDepth * 0.78]} />
+                <meshStandardMaterial color={frameColor} metalness={0.58} roughness={0.32} wireframe={wireframe} />
+              </mesh>
+              <mesh position={[0.018, -0.1, 0.02]}>
+                <boxGeometry args={[0.016, 0.075, 0.016]} />
+                <meshStandardMaterial color="#e4e4e7" metalness={0.9} roughness={0.2} />
+              </mesh>
+            </group>
           );
         })}
 
-      {/* Glazing Pane */}
+      {/* Physical Glazing Pane */}
       <mesh>
         <boxGeometry args={[innerW, innerH, 0.016]} />
         <meshPhysicalMaterial
           color="#cde6f2"
           transparent
-          opacity={0.3}
-          roughness={0.05}
-          metalness={0.12}
-          reflectivity={0.95}
+          opacity={0.28}
+          roughness={0.04}
+          metalness={0.14}
+          reflectivity={0.96}
+          envMapIntensity={1.5}
+          depthWrite={false}
           wireframe={wireframe}
         />
       </mesh>

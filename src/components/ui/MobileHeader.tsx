@@ -63,7 +63,7 @@ export const MobileHeader: React.FC = () => {
               <ChevronDown className="h-3 w-3 text-stone-500" />
             </div>
             <div className="text-[10px] font-medium text-stone-500 leading-tight">
-              {property.bedrooms}BHK Suite
+              Devdhara • {property.bedrooms}BHK
             </div>
           </div>
         </button>

@@ -1,4 +1,5 @@
 import { PropertyConfig, Vec2 } from '../types/property';
+import type { FurnitureCollisionCircle } from './furnitureValidator';
 
 export interface WallSegment2D {
   ax: number;
@@ -87,7 +88,8 @@ export function resolveWalkthroughCollision(
   pos: Vec2,
   radius: number,
   segments: WallSegment2D[],
-  boundary: Vec2[]
+  boundary: Vec2[],
+  furnitureCircles: FurnitureCollisionCircle[] = []
 ): Vec2 {
   let x = pos[0];
   let z = pos[1];
@@ -117,6 +119,19 @@ export function resolveWalkthroughCollision(
           x += (-vz / len) * minDist;
           z += (vx / len) * minDist;
         }
+      }
+    }
+
+    // Solid furniture collisions
+    for (const item of furnitureCircles) {
+      const dx = x - item.x;
+      const dz = z - item.z;
+      const dist = Math.hypot(dx, dz);
+      const minDist = radius + item.radius;
+      if (dist < minDist && dist > 1e-5) {
+        const push = minDist - dist;
+        x += (dx / dist) * push;
+        z += (dz / dist) * push;
       }
     }
   }
