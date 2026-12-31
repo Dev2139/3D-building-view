@@ -143,9 +143,33 @@ export const Floor: React.FC<FloorProps> = ({ property, wireframe = false }) => 
   const planterGeometries = useMemo(() => {
     return property.planters.map((p) => {
       const shape = createFloorShape(p.polygon);
+      const xs = p.polygon.map((pt) => pt[0]);
+      const zs = p.polygon.map((pt) => pt[1]);
+      const minX = Math.min(...xs);
+      const maxX = Math.max(...xs);
+      const minZ = Math.min(...zs);
+      const maxZ = Math.max(...zs);
+      const spanX = maxX - minX;
+      const spanZ = maxZ - minZ;
+
+      const shrubs: { x: number; z: number; r: number; h: number; shade: string }[] = [];
+      const alongX = spanX >= spanZ;
+      const count = Math.max(2, Math.min(8, Math.floor((alongX ? spanX : spanZ) / 0.85)));
+      const shades = ['#3f6234', '#4d7340', '#5a8248', '#38582e'];
+      for (let i = 0; i < count; i++) {
+        const t = (i + 0.5) / count;
+        const sx = alongX ? minX + spanX * t : (minX + maxX) / 2;
+        const sz = alongX ? (minZ + maxZ) / 2 : minZ + spanZ * t;
+        const r = 0.16 + ((i * 7) % 5) * 0.025;
+        const h = 0.18 + ((i * 11) % 4) * 0.06;
+        shrubs.push({ x: sx, z: sz, r, h, shade: shades[i % shades.length] });
+      }
+
       return {
         id: p.id,
-        soil: new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false }),
+        soil: new THREE.ExtrudeGeometry(shape, { depth: 0.1, bevelEnabled: false }),
+        curb: new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.025, bevelSegments: 1 }),
+        shrubs,
       };
     });
   }, [property.planters]);
@@ -153,7 +177,10 @@ export const Floor: React.FC<FloorProps> = ({ property, wireframe = false }) => 
   useEffect(() => {
     return () => {
       slabGeometry.dispose();
-      planterGeometries.forEach((p) => p.soil.dispose());
+      planterGeometries.forEach((p) => {
+        p.soil.dispose();
+        p.curb.dispose();
+      });
     };
   }, [slabGeometry, planterGeometries]);
 
@@ -196,17 +223,39 @@ export const Floor: React.FC<FloorProps> = ({ property, wireframe = false }) => 
         <meshStandardMaterial color="#9e988e" roughness={0.88} wireframe={wireframe} />
       </mesh>
 
-      {/* Exterior Planters */}
+      {/* Exterior Landscaped Planters with Stone Border & Foliage Shrubs */}
       {planterGeometries.map((p) => (
-        <mesh
-          key={p.id}
-          geometry={p.soil}
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[0, -0.04, 0]}
-          receiveShadow
-        >
-          <meshStandardMaterial color="#678652" roughness={0.92} wireframe={wireframe} />
-        </mesh>
+        <group key={p.id}>
+          <mesh
+            geometry={p.curb}
+            rotation={[-Math.PI / 2, 0, 0]}
+            position={[0, -0.09, 0]}
+            receiveShadow
+            castShadow
+          >
+            <meshStandardMaterial color="#8f897f" roughness={0.85} wireframe={wireframe} />
+          </mesh>
+          <mesh
+            geometry={p.soil}
+            rotation={[-Math.PI / 2, 0, 0]}
+            position={[0, -0.04, 0]}
+            receiveShadow
+          >
+            <meshStandardMaterial color="#4a3b2c" roughness={0.96} wireframe={wireframe} />
+          </mesh>
+          {p.shrubs.map((s, idx) => (
+            <mesh
+              key={idx}
+              position={[s.x, 0.06 + s.h * 0.45, s.z]}
+              scale={[1.0, s.h / s.r, 1.0]}
+              castShadow
+              receiveShadow
+            >
+              <dodecahedronGeometry args={[s.r, 1]} />
+              <meshStandardMaterial color={s.shade} roughness={0.78} wireframe={wireframe} />
+            </mesh>
+          ))}
+        </group>
       ))}
 
       {/* Structural Columns */}

@@ -35,6 +35,7 @@ function kelvinToHex(kelvin: number): string {
 export const SceneLighting: React.FC = () => {
   const activePropertyId = useApartmentStore((s) => s.activePropertyId);
   const graphicsPreset = useApartmentStore((s) => s.graphicsPreset);
+  const viewMode = useApartmentStore((s) => s.viewMode);
   const exportRequest = useApartmentStore((s) => s.exportRequest);
   const customization = useApartmentStore(
     (s) => s.customizationsByProperty[activePropertyId]
@@ -108,6 +109,11 @@ export const SceneLighting: React.FC = () => {
     </Environment>
   );
 
+  const isInteriorView = viewMode === 'walkthrough' || viewMode === 'cinematic';
+  const effectiveInteriorIntensity = isInteriorView
+    ? Math.max(0.65, custom.interiorIntensity * 1.45)
+    : custom.interiorIntensity;
+
   return (
     <>
       {!isTransparentExport && (
@@ -153,14 +159,14 @@ export const SceneLighting: React.FC = () => {
       {/* Performance-Aware Interior Room Lights */}
       {roomLights.map((room) => {
         const isOn = custom.roomLights[room.id] ?? true;
-        if (!isOn || custom.interiorIntensity <= 0.01) return null;
+        if (!isOn || effectiveInteriorIntensity <= 0.01) return null;
         return (
           <pointLight
             key={room.id}
-            position={[room.center[0], 2.7, room.center[1]]}
-            intensity={custom.interiorIntensity}
-            distance={9.5}
-            decay={1.65}
+            position={[room.center[0], isInteriorView ? 2.62 : 2.7, room.center[1]]}
+            intensity={effectiveInteriorIntensity}
+            distance={10.5}
+            decay={1.55}
             color={interiorTint}
           />
         );

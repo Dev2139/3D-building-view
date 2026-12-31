@@ -457,19 +457,26 @@ export const BLOCK_CD_PROPERTY: PropertyConfig = {
         { id: 'cd_door_bed2', type: 'door', offset: 0.42, width: 0.9, height: 2.15, sillHeight: 0, swingDirection: 1, hingeSide: 'end', label: 'Bedroom 2 Door' },
       ],
     },
-    { id: 'cd_w_mid_b3', start: [-0.72, -0.09], end: [2.61, -0.09], thickness: 0.14, kind: 'interior', openings: [] },
+    {
+      id: 'cd_w_mid_b3',
+      start: [-0.72, -0.09],
+      end: [2.61, -0.09],
+      thickness: 0.14,
+      kind: 'interior',
+      openings: [
+        // Swings North (inwards) into Bedroom 3 from Passage/Dining hallway
+        { id: 'cd_door_bed3', type: 'door', offset: 0.14, width: 0.88, height: 2.15, sillHeight: 0, swingDirection: 1, hingeSide: 'start', label: 'Bedroom 3 Door' },
+      ],
+    },
 
-    // Bedroom 2 <-> Bedroom 3 wall
+    // Bedroom 2 <-> Bedroom 3 solid partition wall (no door merging between bedrooms)
     {
       id: 'cd_w_bed2_bed3',
       start: [-0.72, -3.65],
       end: [-0.72, -0.09],
       thickness: 0.12,
       kind: 'interior',
-      openings: [
-        // Swings East (inwards) into Bedroom 3
-        { id: 'cd_door_bed3', type: 'door', offset: 2.52, width: 0.9, height: 2.15, sillHeight: 0, swingDirection: 1, hingeSide: 'end', label: 'Bedroom 3 Door' },
-      ],
+      openings: [],
     },
     // Balcony partition north of Bedroom 3 & Living Room
     {
@@ -682,7 +689,7 @@ export const BLOCK_CD_PROPERTY: PropertyConfig = {
     { id: 'cd_f_bed3', name: 'Bedroom 3 Queen Bed', type: 'double-bed', roomId: 'bedroom3', position: [1.48, 0, -2.0], rotationY: -Math.PI / 2, dimensions: { width: 1.78, depth: 2.0, height: 1.05 } },
     { id: 'cd_f_bed3_s1', name: 'Bed 3 Nightstand North', type: 'bedside-table', roomId: 'bedroom3', position: [2.25, 0, -3.15], rotationY: -Math.PI / 2, duplicable: true, deletable: true },
     { id: 'cd_f_bed3_s2', name: 'Bed 3 Nightstand South', type: 'bedside-table', roomId: 'bedroom3', position: [2.25, 0, -0.88], rotationY: -Math.PI / 2, duplicable: true, deletable: true },
-    { id: 'cd_f_bed3_wardrobe', name: 'Bedroom 3 Wardrobe', type: 'wardrobe', roomId: 'bedroom3', position: [1.35, 0, -0.46], rotationY: Math.PI, dimensions: { width: 2.0, depth: 0.56, height: 2.35 }, interactive: true },
+    { id: 'cd_f_bed3_wardrobe', name: 'Bedroom 3 Wardrobe', type: 'wardrobe', roomId: 'bedroom3', position: [1.46, 0, -0.46], rotationY: Math.PI, dimensions: { width: 1.85, depth: 0.56, height: 2.35 }, interactive: true },
     { id: 'cd_f_bed3_tv', name: 'Bedroom 3 Media Unit', type: 'tv-unit', roomId: 'bedroom3', position: [-0.42, 0, -1.95], rotationY: Math.PI / 2, dimensions: { width: 1.5, depth: 0.32, height: 0.52 }, interactive: true },
     { id: 'cd_f_bed3_curtains', name: 'Bedroom 3 Balcony Curtains', type: 'curtains', roomId: 'bedroom3', position: [0.95, 0, -3.48], rotationY: 0, dimensions: { width: 2.2, depth: 0.14, height: 2.5 }, interactive: true },
     { id: 'cd_f_bed3_fan', name: 'Bedroom 3 Ceiling Fan', type: 'ceiling-fan', roomId: 'bedroom3', position: [1.0, 0, -2.0], rotationY: 0, interactive: true, collidable: false },

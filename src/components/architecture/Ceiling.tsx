@@ -38,7 +38,8 @@ export const Ceiling: React.FC<CeilingProps> = ({
     };
   }, [ceilingRooms]);
 
-  if (!showCeiling && viewMode !== 'exploded') return null;
+  const isInteriorView = viewMode === 'walkthrough' || viewMode === 'cinematic';
+  if (!showCeiling && viewMode !== 'exploded' && !isInteriorView) return null;
 
   const preset =
     LIGHTING_PRESETS.find((p) => p.id === customization.lightingPreset) ?? LIGHTING_PRESETS[0];
@@ -51,27 +52,33 @@ export const Ceiling: React.FC<CeilingProps> = ({
           <group key={item.id}>
             <mesh geometry={item.geometry} rotation={[Math.PI / 2, 0, 0]} receiveShadow>
               <meshStandardMaterial
-                color="#f6f3ee"
-                roughness={0.9}
+                color="#f4f1ec"
+                roughness={0.92}
+                envMapIntensity={0.35}
                 side={THREE.DoubleSide}
                 wireframe={wireframe}
               />
             </mesh>
-            {/* Recessed False Ceiling LED Fixture with Brushed Aluminum Bezel */}
+            {/* Recessed False Ceiling LED Downlight with Brushed Aluminum Bezel & Warm Halo */}
             <group position={[item.center[0], -0.012, item.center[1]]}>
               <mesh>
-                <cylinderGeometry args={[0.175, 0.175, 0.014, 24]} />
-                <meshStandardMaterial color="#e4e4e7" metalness={0.75} roughness={0.28} />
+                <cylinderGeometry args={[0.19, 0.19, 0.016, 28]} />
+                <meshStandardMaterial color="#d4d4d8" metalness={0.78} roughness={0.26} />
               </mesh>
               <mesh position={[0, -0.008, 0]}>
-                <cylinderGeometry args={[0.145, 0.145, 0.012, 24]} />
+                <cylinderGeometry args={[0.15, 0.15, 0.012, 28]} />
                 <meshStandardMaterial
-                  color="#fff9eb"
-                  emissive="#ffeed4"
+                  color="#fff8ea"
+                  emissive="#ffe7bc"
                   emissiveIntensity={
-                    isRoomLightOn ? (preset.isNight ? 2.1 : 0.45) : 0.05
+                    isRoomLightOn ? (preset.isNight ? 2.4 : 0.85) : 0.05
                   }
                 />
+              </mesh>
+              {/* Soft Inner Trim Ring */}
+              <mesh position={[0, -0.011, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.152, 0.007, 8, 28]} />
+                <meshStandardMaterial color="#f4f4f5" roughness={0.4} metalness={0.35} />
               </mesh>
             </group>
           </group>

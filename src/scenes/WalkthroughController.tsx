@@ -217,7 +217,7 @@ export const WalkthroughController: React.FC = () => {
     <PerspectiveCamera
       makeDefault
       position={property.walkthroughSpawn.position}
-      fov={58}
+      fov={54}
       near={0.08}
       far={64}
     />
