@@ -518,7 +518,7 @@ export const BLOCK_EG_PROPERTY: PropertyConfig = {
     { id: 'f_bed2', name: 'Bedroom 2 Queen Bed', type: 'double-bed', roomId: 'bedroom2', position: [2.18, 0, -2.92], rotationY: -Math.PI / 2, dimensions: { width: 1.8, depth: 2.02, height: 1.05 } },
     { id: 'f_bed2_side1', name: 'Nightstand North', type: 'bedside-table', roomId: 'bedroom2', position: [2.94, 0, -4.15], rotationY: -Math.PI / 2, duplicable: true, deletable: true },
     { id: 'f_bed2_side2', name: 'Nightstand South', type: 'bedside-table', roomId: 'bedroom2', position: [2.94, 0, -1.7], rotationY: -Math.PI / 2, duplicable: true, deletable: true },
-    { id: 'f_bed2_wardrobe', name: 'Bedroom 2 Wardrobe', type: 'wardrobe', roomId: 'bedroom2', position: [1.9, 0, -1.2], rotationY: 0, dimensions: { width: 2.15, depth: 0.58, height: 2.35 }, interactive: true },
+    { id: 'f_bed2_wardrobe', name: 'Bedroom 2 Wardrobe', type: 'wardrobe', roomId: 'bedroom2', position: [1.9, 0, -1.2], rotationY: Math.PI, dimensions: { width: 2.15, depth: 0.58, height: 2.35 }, interactive: true },
     { id: 'f_bed2_tv', name: 'Bedroom 2 Media Unit', type: 'tv-unit', roomId: 'bedroom2', position: [0.3, 0, -3.1], rotationY: Math.PI / 2, dimensions: { width: 1.65, depth: 0.34, height: 0.52 }, interactive: true },
     { id: 'f_bed2_curtains', name: 'Bedroom 2 Curtains', type: 'curtains', roomId: 'bedroom2', position: [1.35, 0, -4.62], rotationY: 0, dimensions: { width: 2.35, depth: 0.14, height: 2.5 }, interactive: true },
     { id: 'f_bed2_fan', name: 'Bedroom 2 Ceiling Fan', type: 'ceiling-fan', roomId: 'bedroom2', position: [1.65, 0, -2.8], rotationY: 0, interactive: true, collidable: false },

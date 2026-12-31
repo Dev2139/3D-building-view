@@ -1,6 +1,10 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
   Copy,
   Grid,
   Move,
@@ -60,8 +64,33 @@ export const ObjectInspectorCard: React.FC = () => {
   const mod = mods[item.id];
   const currentMat = mod?.materialId ?? item.materialId ?? 'fabric';
   const currentCol = mod?.color ?? item.color ?? '#e2dcd2';
+  const currentPos = mod?.position ?? item.position;
+  const currentRotY = mod?.rotationY ?? item.rotationY;
+  const normalizedDeg = (((Math.round((currentRotY * 180) / Math.PI) % 360) + 360) % 360);
   const currentMatLabel =
     FURNITURE_MATERIALS.find((m) => m.id === currentMat)?.name ?? currentMat;
+
+  const xs = prop.boundary.map((p) => p[0]);
+  const zs = prop.boundary.map((p) => p[1]);
+  const minX = Math.min(...xs) + 0.35;
+  const maxX = Math.max(...xs) - 0.35;
+  const minZ = Math.min(...zs) + 0.35;
+  const maxZ = Math.max(...zs) - 0.35;
+  const nudgeStep = gridSnap ? 0.1 : 0.25;
+
+  const rotateBy90 = (deltaSign: 1 | -1) => {
+    const step = (Math.PI / 2) * deltaSign;
+    const nextRot = Math.round((currentRotY + step) / (Math.PI / 2)) * (Math.PI / 2);
+    modifyFurniture(item.id, { rotationY: nextRot });
+  };
+
+  const nudgePosition = (dx: number, dz: number) => {
+    const nextX = Math.min(maxX, Math.max(minX, currentPos[0] + dx));
+    const nextZ = Math.min(maxZ, Math.max(minZ, currentPos[2] + dz));
+    modifyFurniture(item.id, {
+      position: [Number(nextX.toFixed(2)), currentPos[1], Number(nextZ.toFixed(2))],
+    });
+  };
 
   const interactiveLabelMap: Partial<Record<typeof item.type, [string, string, boolean]>> = {
     wardrobe: ['Close Wardrobe Doors', 'Open Wardrobe Doors', false],
@@ -142,6 +171,74 @@ export const ObjectInspectorCard: React.FC = () => {
             <Grid className="h-3.5 w-3.5" />
             <span>Snap</span>
           </button>
+        </div>
+
+        {/* Quick One-Click 90° Rotate + Precise Move Pad */}
+        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-stone-200/80 bg-stone-50/90 p-2">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => rotateBy90(-1)}
+              title="Rotate 90° counter-clockwise"
+              aria-label="Rotate 90 degrees left"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-semibold text-stone-800 shadow-sm transition hover:bg-stone-100 active:scale-95"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>90°</span>
+            </button>
+            <span className="min-w-[40px] text-center text-[11px] font-semibold tabular-nums text-stone-600">
+              {normalizedDeg}°
+            </span>
+            <button
+              type="button"
+              onClick={() => rotateBy90(1)}
+              title="Rotate 90° clockwise"
+              aria-label="Rotate 90 degrees right"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-semibold text-stone-800 shadow-sm transition hover:bg-stone-100 active:scale-95"
+            >
+              <span>90°</span>
+              <RotateCw className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1" role="group" aria-label="Move furniture">
+            <button
+              type="button"
+              onClick={() => nudgePosition(-nudgeStep, 0)}
+              title={`Move left (${nudgeStep}m)`}
+              aria-label="Move left"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 shadow-sm transition hover:bg-stone-100 active:scale-95"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => nudgePosition(0, -nudgeStep)}
+              title={`Move up (${nudgeStep}m)`}
+              aria-label="Move forward"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 shadow-sm transition hover:bg-stone-100 active:scale-95"
+            >
+              <ArrowUp className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => nudgePosition(0, nudgeStep)}
+              title={`Move down (${nudgeStep}m)`}
+              aria-label="Move backward"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 shadow-sm transition hover:bg-stone-100 active:scale-95"
+            >
+              <ArrowDown className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => nudgePosition(nudgeStep, 0)}
+              title={`Move right (${nudgeStep}m)`}
+              aria-label="Move right"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 shadow-sm transition hover:bg-stone-100 active:scale-95"
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
         {/* Color Swatches & Material Dropdown */}
