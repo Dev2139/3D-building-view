@@ -469,6 +469,15 @@ export const BLOCK_CD_PROPERTY: PropertyConfig = {
       ],
     },
 
+    // Bedroom 2 East Exterior Wall facing Balcony (closes gap between z=-5.09 and z=-3.65)
+    {
+      id: 'cd_w_bed2_balcony_east',
+      start: [-0.72, -5.09],
+      end: [-0.72, -3.65],
+      thickness: 0.18,
+      kind: 'exterior',
+      openings: [],
+    },
     // Bedroom 2 <-> Bedroom 3 solid partition wall (no door merging between bedrooms)
     {
       id: 'cd_w_bed2_bed3',
@@ -627,7 +636,6 @@ export const BLOCK_CD_PROPERTY: PropertyConfig = {
   railings: [
     { id: 'cd_rail_balcony_n', start: [-0.72, -5.09], end: [4.41, -5.09], height: 1.08 },
     { id: 'cd_rail_balcony_e', start: [4.41, -5.09], end: [4.41, -3.65], height: 1.08 },
-    { id: 'cd_rail_balcony_w', start: [-0.72, -5.09], end: [-0.72, -3.65], height: 1.08 },
   ],
   planters: [
     {
