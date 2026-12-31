@@ -13,7 +13,7 @@ const EMPTY_MAPS: PbrMapSet = { map: null, normalMap: null, roughnessMap: null }
 export function useFloorPbrMaps(floorId: FloorMaterialId, graphicsPreset: GraphicsPresetId): PbrMapSet {
   const [maps, setMaps] = useState<PbrMapSet>(EMPTY_MAPS);
   const preset = GRAPHICS_PRESETS[graphicsPreset];
-  const enableNormalMaps = graphicsPreset === 'high' || graphicsPreset === 'ultra';
+  const enableNormalMaps = graphicsPreset !== 'performance';
 
   useEffect(() => {
     if (graphicsPreset === 'performance') {
@@ -35,7 +35,7 @@ export function useFloorPbrMaps(floorId: FloorMaterialId, graphicsPreset: Graphi
 export function useWallPbrMaps(wallId: WallMaterialId, graphicsPreset: GraphicsPresetId): PbrMapSet {
   const [maps, setMaps] = useState<PbrMapSet>(EMPTY_MAPS);
   const preset = GRAPHICS_PRESETS[graphicsPreset];
-  const enableNormalMaps = graphicsPreset === 'high' || graphicsPreset === 'ultra';
+  const enableNormalMaps = graphicsPreset !== 'performance';
 
   useEffect(() => {
     if (graphicsPreset === 'performance' || !enableNormalMaps) {
@@ -60,7 +60,7 @@ export function useFurniturePbrMaps(
 ): PbrMapSet {
   const [maps, setMaps] = useState<PbrMapSet>(EMPTY_MAPS);
   const preset = GRAPHICS_PRESETS[graphicsPreset];
-  const enableNormalMaps = graphicsPreset === 'high' || graphicsPreset === 'ultra';
+  const enableNormalMaps = graphicsPreset !== 'performance';
 
   useEffect(() => {
     if (graphicsPreset === 'performance') {

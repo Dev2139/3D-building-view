@@ -113,15 +113,15 @@ export const SceneLighting: React.FC = () => {
       {!isTransparentExport && (
         <>
           <color attach="background" args={[preset.skyHex]} />
-          <fog attach="fog" args={[preset.skyHex, 26, 56]} />
+          <fog attach="fog" args={[preset.skyHex, 36, 72]} />
         </>
       )}
 
       <ambientLight intensity={custom.ambientIntensity} color={preset.isNight ? '#94a3b8' : '#fffdf8'} />
       <hemisphereLight
-        intensity={custom.ambientIntensity * 0.95}
-        color={preset.isNight ? '#475569' : '#fffaf0'}
-        groundColor={preset.isNight ? '#1e293b' : '#d6cfc2'}
+        intensity={custom.ambientIntensity * 1.15}
+        color={preset.isNight ? '#475569' : '#f4f7fb'}
+        groundColor={preset.isNight ? '#1e293b' : '#9c9284'}
       />
 
       {/* Single Primary Shadow-Casting Sun/Moon Light */}
@@ -138,14 +138,16 @@ export const SceneLighting: React.FC = () => {
         shadow-camera-right={11}
         shadow-camera-top={11}
         shadow-camera-bottom={-11}
-        shadow-bias={-0.0004}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.025}
+        shadow-radius={2.5}
       />
 
       {/* Soft Counter-Fill Rim Light */}
       <directionalLight
         position={[-sunPosition[0] * 0.6, 8, -sunPosition[2] * 0.6]}
-        intensity={preset.isNight ? 0.2 : 0.36}
-        color={preset.isNight ? '#64748b' : '#dbeafe'}
+        intensity={preset.isNight ? 0.2 : 0.32}
+        color={preset.isNight ? '#64748b' : '#cfe2fa'}
       />
 
       {/* Performance-Aware Interior Room Lights */}
@@ -187,7 +189,7 @@ export const SceneLighting: React.FC = () => {
           <Suspense fallback={fallbackEnv}>
             <Environment
               files={hdriUrl}
-              environmentIntensity={preset.isNight ? 0.42 : 0.72}
+              environmentIntensity={preset.isNight ? 0.38 : 0.55}
               frames={1}
             />
           </Suspense>

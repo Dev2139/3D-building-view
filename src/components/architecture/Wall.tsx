@@ -204,11 +204,12 @@ export const Wall: React.FC<WallProps> = ({
           color={effectiveWallColor}
           roughness={matSpec.roughness}
           metalness={matSpec.metalness}
+          envMapIntensity={0.42}
           normalMap={wallPbrMaps.normalMap}
-          normalScale={new THREE.Vector2(0.28, 0.28)}
+          normalScale={new THREE.Vector2(0.38, 0.38)}
           roughnessMap={wallPbrMaps.roughnessMap}
           bumpMap={hasRealNormal ? null : bumpMap}
-          bumpScale={hasRealNormal ? 0 : wallMaterialId === 'wood-panel' ? 0.012 : 0.005}
+          bumpScale={hasRealNormal ? 0 : wallMaterialId === 'wood-panel' ? 0.015 : 0.006}
           wireframe={wireframe}
           transparent={false}
           opacity={1}
@@ -218,17 +219,23 @@ export const Wall: React.FC<WallProps> = ({
       {/* Architectural Wall Cap */}
       <mesh ref={capRef} position={[length / 2, effectiveHeight + 0.004, 0]} receiveShadow>
         <boxGeometry args={[length, 0.008, wall.thickness + 0.004]} />
-        <meshStandardMaterial color="#57534e" roughness={0.7} wireframe={wireframe} />
+        <meshStandardMaterial color="#3f3b37" roughness={0.68} wireframe={wireframe} />
       </mesh>
 
-      {/* Skirting Boards along floor edge */}
+      {/* Skirting Boards along floor edge with crisp shadow-reveal trim */}
       {wall.kind !== 'parapet' &&
         !isGlassPartition &&
         skirtingSegments.map((seg, i) => (
-          <mesh key={i} position={[seg.xCenter, 0.045, 0]} receiveShadow>
-            <boxGeometry args={[seg.width, 0.09, wall.thickness + 0.016]} />
-            <meshStandardMaterial color="#dedad3" roughness={0.55} wireframe={wireframe} />
-          </mesh>
+          <group key={i} position={[seg.xCenter, 0, 0]}>
+            <mesh position={[0, 0.048, 0]} receiveShadow>
+              <boxGeometry args={[seg.width, 0.088, wall.thickness + 0.018]} />
+              <meshStandardMaterial color="#c9c1b5" roughness={0.48} wireframe={wireframe} />
+            </mesh>
+            <mesh position={[0, 0.007, 0]} receiveShadow>
+              <boxGeometry args={[seg.width, 0.014, wall.thickness + 0.022]} />
+              <meshStandardMaterial color="#4a453f" roughness={0.55} wireframe={wireframe} />
+            </mesh>
+          </group>
         ))}
 
       {/* Doors & Windows inside geometric openings */}

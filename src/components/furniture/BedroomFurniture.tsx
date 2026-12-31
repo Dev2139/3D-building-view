@@ -50,19 +50,21 @@ export const DoubleBed: React.FC<ItemProps> = ({
       <mesh position={[0, 0.58, -d / 2 + 0.05]} castShadow receiveShadow>
         <boxGeometry args={[w + 0.12, 1.08, 0.1]} />
         <meshPhysicalMaterial
-          color="#cbc2b5"
-          map={pbr.map}
+          color="#b5aa9c"
           normalMap={pbr.normalMap}
+          normalScale={new THREE.Vector2(0.5, 0.5)}
           roughness={matSpec.roughness}
           metalness={matSpec.metalness}
-          sheen={matSpec.sheen ?? 0.28}
+          sheen={matSpec.sheen ?? 0.35}
+          sheenRoughness={0.62}
+          sheenColor="#f5f3ef"
           wireframe={wireframe}
         />
       </mesh>
       {[-0.6, -0.3, 0, 0.3, 0.6].map((cx, i) => (
         <mesh key={i} position={[cx * (w / 1.8), 0.62, -d / 2 + 0.105]} castShadow>
           <boxGeometry args={[w * 0.16, 0.66, 0.018]} />
-          <meshStandardMaterial color="#dbd3c8" roughness={0.86} wireframe={wireframe} />
+          <meshStandardMaterial color="#c9bfb2" roughness={0.86} wireframe={wireframe} />
         </mesh>
       ))}
 
@@ -77,12 +79,14 @@ export const DoubleBed: React.FC<ItemProps> = ({
         <boxGeometry args={[w - 0.01, 0.2, d * 0.65]} />
         <meshPhysicalMaterial
           color={duvetColor}
-          map={pbr.map}
           normalMap={pbr.normalMap}
+          normalScale={new THREE.Vector2(0.5, 0.5)}
           roughnessMap={pbr.roughnessMap}
           roughness={matSpec.roughness}
           metalness={matSpec.metalness}
-          sheen={matSpec.sheen ?? 0.24}
+          sheen={matSpec.sheen ?? 0.35}
+          sheenRoughness={0.62}
+          sheenColor="#f5f3ef"
           wireframe={wireframe}
         />
       </mesh>

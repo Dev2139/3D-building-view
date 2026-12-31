@@ -92,15 +92,16 @@ const RoomFloorMesh: React.FC<RoomFloorMeshProps> = ({
         }}
       >
         <meshStandardMaterial
+          color={matSpec.tint}
           map={pbrMaps.map ?? texture}
           normalMap={pbrMaps.normalMap}
-          normalScale={new THREE.Vector2(0.45, 0.45)}
+          normalScale={new THREE.Vector2(0.65, 0.65)}
           bumpMap={hasRealNormal ? null : bumpMap}
-          bumpScale={hasRealNormal ? 0 : 0.006}
+          bumpScale={hasRealNormal ? 0 : 0.008}
           roughnessMap={pbrMaps.roughnessMap}
-          roughness={pbrMaps.roughnessMap ? Math.max(0.22, matSpec.roughness * 0.95) : matSpec.roughness}
+          roughness={pbrMaps.roughnessMap ? Math.max(0.18, matSpec.roughness * 0.9) : matSpec.roughness}
           metalness={matSpec.metalness}
-          envMapIntensity={matSpec.roughness < 0.35 ? 1.15 : 0.65}
+          envMapIntensity={matSpec.roughness < 0.3 ? 1.25 : 0.6}
           wireframe={wireframe}
           emissive={isSelected ? '#d97706' : isHovered ? '#78716c' : '#000000'}
           emissiveIntensity={isSelected ? 0.14 : isHovered ? 0.07 : 0}
@@ -192,7 +193,7 @@ export const Floor: React.FC<FloorProps> = ({ property, wireframe = false }) => 
         position={[0, -property.slabThickness, 0]}
         receiveShadow
       >
-        <meshStandardMaterial color="#d4cfc7" roughness={0.85} wireframe={wireframe} />
+        <meshStandardMaterial color="#9e988e" roughness={0.88} wireframe={wireframe} />
       </mesh>
 
       {/* Exterior Planters */}
@@ -237,7 +238,7 @@ export const Floor: React.FC<FloorProps> = ({ property, wireframe = false }) => 
           receiveShadow
         >
           <boxGeometry args={[s.width, 0.005, 0.045]} />
-          <meshStandardMaterial color="#b99c6b" metalness={0.78} roughness={0.28} wireframe={wireframe} />
+          <meshStandardMaterial color="#9c7e4c" metalness={0.82} roughness={0.26} wireframe={wireframe} />
         </mesh>
       ))}
 

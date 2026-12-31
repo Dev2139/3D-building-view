@@ -55,12 +55,14 @@ export const LShapedSofa: React.FC<FurnitureItemProps> = ({
         <boxGeometry args={[3.1, 0.22, 0.88]} />
         <meshPhysicalMaterial
           color={seatColor}
-          map={pbr.map}
           normalMap={pbr.normalMap}
+          normalScale={new THREE.Vector2(0.55, 0.55)}
           roughnessMap={pbr.roughnessMap}
           roughness={matSpec.roughness}
           metalness={matSpec.metalness}
-          sheen={matSpec.sheen ?? 0.25}
+          sheen={matSpec.sheen ?? 0.35}
+          sheenRoughness={0.6}
+          sheenColor="#f5f3ef"
           wireframe={wireframe}
         />
       </mesh>
@@ -68,11 +70,13 @@ export const LShapedSofa: React.FC<FurnitureItemProps> = ({
         <boxGeometry args={[3.1, 0.58, 0.18]} />
         <meshPhysicalMaterial
           color={seatColor}
-          map={pbr.map}
           normalMap={pbr.normalMap}
+          normalScale={new THREE.Vector2(0.55, 0.55)}
           roughness={matSpec.roughness}
           metalness={matSpec.metalness}
-          sheen={matSpec.sheen ?? 0.25}
+          sheen={matSpec.sheen ?? 0.35}
+          sheenRoughness={0.6}
+          sheenColor="#f5f3ef"
           wireframe={wireframe}
         />
       </mesh>
@@ -81,10 +85,13 @@ export const LShapedSofa: React.FC<FurnitureItemProps> = ({
         <boxGeometry args={[0.18, 0.42, 0.84]} />
         <meshPhysicalMaterial
           color={seatColor}
-          map={pbr.map}
+          normalMap={pbr.normalMap}
+          normalScale={new THREE.Vector2(0.5, 0.5)}
           roughness={matSpec.roughness}
           metalness={matSpec.metalness}
-          sheen={matSpec.sheen ?? 0.25}
+          sheen={matSpec.sheen ?? 0.35}
+          sheenRoughness={0.6}
+          sheenColor="#f5f3ef"
           wireframe={wireframe}
         />
       </mesh>
@@ -95,11 +102,13 @@ export const LShapedSofa: React.FC<FurnitureItemProps> = ({
           <boxGeometry args={[0.7, 0.14, 0.68]} />
           <meshPhysicalMaterial
             color={seatColor}
-            map={pbr.map}
             normalMap={pbr.normalMap}
+            normalScale={new THREE.Vector2(0.55, 0.55)}
             roughness={Math.min(0.95, matSpec.roughness + 0.04)}
             metalness={matSpec.metalness}
-            sheen={matSpec.sheen ?? 0.3}
+            sheen={matSpec.sheen ?? 0.4}
+            sheenRoughness={0.6}
+            sheenColor="#f5f3ef"
             wireframe={wireframe}
           />
         </mesh>
@@ -109,10 +118,13 @@ export const LShapedSofa: React.FC<FurnitureItemProps> = ({
           <boxGeometry args={[0.68, 0.36, 0.15]} />
           <meshPhysicalMaterial
             color={seatColor}
-            map={pbr.map}
+            normalMap={pbr.normalMap}
+            normalScale={new THREE.Vector2(0.55, 0.55)}
             roughness={matSpec.roughness}
             metalness={matSpec.metalness}
-            sheen={matSpec.sheen ?? 0.3}
+            sheen={matSpec.sheen ?? 0.4}
+            sheenRoughness={0.6}
+            sheenColor="#f5f3ef"
             wireframe={wireframe}
           />
         </mesh>
@@ -123,11 +135,13 @@ export const LShapedSofa: React.FC<FurnitureItemProps> = ({
         <boxGeometry args={[0.88, 0.22, 2.24]} />
         <meshPhysicalMaterial
           color={seatColor}
-          map={pbr.map}
           normalMap={pbr.normalMap}
+          normalScale={new THREE.Vector2(0.55, 0.55)}
           roughness={matSpec.roughness}
           metalness={matSpec.metalness}
-          sheen={matSpec.sheen ?? 0.25}
+          sheen={matSpec.sheen ?? 0.35}
+          sheenRoughness={0.6}
+          sheenColor="#f5f3ef"
           wireframe={wireframe}
         />
       </mesh>
@@ -135,10 +149,13 @@ export const LShapedSofa: React.FC<FurnitureItemProps> = ({
         <boxGeometry args={[0.18, 0.58, 2.24]} />
         <meshPhysicalMaterial
           color={seatColor}
-          map={pbr.map}
+          normalMap={pbr.normalMap}
+          normalScale={new THREE.Vector2(0.5, 0.5)}
           roughness={matSpec.roughness}
           metalness={matSpec.metalness}
-          sheen={matSpec.sheen ?? 0.25}
+          sheen={matSpec.sheen ?? 0.35}
+          sheenRoughness={0.6}
+          sheenColor="#f5f3ef"
           wireframe={wireframe}
         />
       </mesh>
@@ -146,9 +163,12 @@ export const LShapedSofa: React.FC<FurnitureItemProps> = ({
         <boxGeometry args={[0.86, 0.42, 0.18]} />
         <meshPhysicalMaterial
           color={seatColor}
-          map={pbr.map}
+          normalMap={pbr.normalMap}
+          normalScale={new THREE.Vector2(0.5, 0.5)}
           roughness={matSpec.roughness}
-          sheen={matSpec.sheen ?? 0.25}
+          sheen={matSpec.sheen ?? 0.35}
+          sheenRoughness={0.6}
+          sheenColor="#f5f3ef"
           wireframe={wireframe}
         />
       </mesh>
@@ -158,10 +178,12 @@ export const LShapedSofa: React.FC<FurnitureItemProps> = ({
           <boxGeometry args={[0.68, 0.14, 0.72]} />
           <meshPhysicalMaterial
             color={seatColor}
-            map={pbr.map}
             normalMap={pbr.normalMap}
+            normalScale={new THREE.Vector2(0.55, 0.55)}
             roughness={matSpec.roughness}
-            sheen={matSpec.sheen ?? 0.3}
+            sheen={matSpec.sheen ?? 0.4}
+            sheenRoughness={0.6}
+            sheenColor="#f5f3ef"
             wireframe={wireframe}
           />
         </mesh>
@@ -171,9 +193,12 @@ export const LShapedSofa: React.FC<FurnitureItemProps> = ({
           <boxGeometry args={[0.15, 0.36, 0.7]} />
           <meshPhysicalMaterial
             color={seatColor}
-            map={pbr.map}
+            normalMap={pbr.normalMap}
+            normalScale={new THREE.Vector2(0.55, 0.55)}
             roughness={matSpec.roughness}
-            sheen={matSpec.sheen ?? 0.3}
+            sheen={matSpec.sheen ?? 0.4}
+            sheenRoughness={0.6}
+            sheenColor="#f5f3ef"
             wireframe={wireframe}
           />
         </mesh>

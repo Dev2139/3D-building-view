@@ -61,9 +61,31 @@ const GltfInner: React.FC<GltfInnerProps> = ({
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         if (Array.isArray(mesh.material)) {
-          mesh.material = mesh.material.map((m) => m.clone());
+          mesh.material = mesh.material.map((m) => {
+            const cloned = m.clone();
+            if ((cloned as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
+              const std = cloned as THREE.MeshStandardMaterial;
+              std.userData.baseColor = std.color.clone();
+              std.userData.baseRoughness = std.roughness;
+              std.userData.baseMetalness = std.metalness;
+              if (std.map) std.map.anisotropy = 8;
+              if (std.normalMap) std.normalMap.anisotropy = 8;
+              if (std.roughnessMap) std.roughnessMap.anisotropy = 8;
+            }
+            return cloned;
+          });
         } else if (mesh.material) {
-          mesh.material = mesh.material.clone();
+          const cloned = mesh.material.clone();
+          if ((cloned as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
+            const std = cloned as THREE.MeshStandardMaterial;
+            std.userData.baseColor = std.color.clone();
+            std.userData.baseRoughness = std.roughness;
+            std.userData.baseMetalness = std.metalness;
+            if (std.map) std.map.anisotropy = 8;
+            if (std.normalMap) std.normalMap.anisotropy = 8;
+            if (std.roughnessMap) std.roughnessMap.anisotropy = 8;
+          }
+          mesh.material = cloned;
         }
       }
     });
@@ -106,11 +128,24 @@ const GltfInner: React.FC<GltfInnerProps> = ({
           if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
             const std = m as THREE.MeshStandardMaterial;
             std.wireframe = wireframe;
-            if (tintColor) {
-              std.color.lerp(new THREE.Color(tintColor), 0.55);
+            const baseColor = std.userData.baseColor as THREE.Color | undefined;
+            if (baseColor) {
+              std.color.copy(baseColor);
             }
-            if (roughnessOverride !== undefined) std.roughness = roughnessOverride;
-            if (metalnessOverride !== undefined) std.metalness = metalnessOverride;
+            if (tintColor) {
+              // Textured PBR assets only take a subtle tint to preserve true material color accuracy
+              const mix = std.map ? 0.25 : 0.85;
+              std.color.lerp(new THREE.Color(tintColor), mix);
+            }
+            std.roughness =
+              roughnessOverride !== undefined
+                ? roughnessOverride
+                : (std.userData.baseRoughness ?? std.roughness);
+            std.metalness =
+              metalnessOverride !== undefined
+                ? metalnessOverride
+                : (std.userData.baseMetalness ?? std.metalness);
+            std.envMapIntensity = std.metalness > 0.35 || std.roughness < 0.3 ? 1.15 : 0.72;
             std.needsUpdate = true;
           }
         }

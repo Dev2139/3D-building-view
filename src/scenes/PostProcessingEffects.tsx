@@ -15,9 +15,9 @@ export const PostProcessingEffects: React.FC = () => {
   return (
     <EffectComposer key={`${graphicsPreset}-${viewMode === 'walkthrough' ? 'wt' : 'orb'}`} multisampling={graphicsPreset === 'ultra' ? 4 : 0}>
       <N8AO
-        aoRadius={0.55}
-        intensity={graphicsPreset === 'ultra' ? 1.4 : 1.0}
-        distanceFalloff={0.8}
+        aoRadius={0.65}
+        intensity={graphicsPreset === 'ultra' ? 1.9 : 1.55}
+        distanceFalloff={0.7}
         quality={graphicsPreset === 'ultra' ? 'medium' : 'performance'}
       />
       <SMAA />

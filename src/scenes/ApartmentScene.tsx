@@ -31,7 +31,7 @@ export const ApartmentScene: React.FC = () => {
           preserveDrawingBuffer: true,
           alpha: true,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.04,
+          toneMappingExposure: 0.98,
         }}
         onPointerMissed={() => {
           if (viewMode !== 'walkthrough' && viewMode !== 'cinematic') {
