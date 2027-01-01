@@ -186,7 +186,12 @@ export type FurnitureType =
   | 'entrance-mat'
   | 'wall-art'
   | 'electrical-panel'
-  | 'exhaust-fan';
+  | 'exhaust-fan'
+  | 'water-body'
+  | 'luxury-car'
+  | 'staircase'
+  | 'garden-tree'
+  | 'stepping-stone-path';
 
 export interface FurnitureConfig {
   id: string;

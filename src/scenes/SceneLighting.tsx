@@ -139,11 +139,11 @@ export const SceneLighting: React.FC = () => {
         shadow-mapSize-width={graphics.shadowMapSize}
         shadow-mapSize-height={graphics.shadowMapSize}
         shadow-camera-near={1}
-        shadow-camera-far={48}
-        shadow-camera-left={-11}
-        shadow-camera-right={11}
-        shadow-camera-top={11}
-        shadow-camera-bottom={-11}
+        shadow-camera-far={activePropertyId === 'a24-villa' ? 68 : 48}
+        shadow-camera-left={activePropertyId === 'a24-villa' ? -16 : -11}
+        shadow-camera-right={activePropertyId === 'a24-villa' ? 16 : 11}
+        shadow-camera-top={activePropertyId === 'a24-villa' ? 16 : 11}
+        shadow-camera-bottom={activePropertyId === 'a24-villa' ? -16 : -11}
         shadow-bias={-0.0003}
         shadow-normalBias={0.025}
         shadow-radius={2.5}

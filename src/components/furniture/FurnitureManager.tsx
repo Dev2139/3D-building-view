@@ -54,6 +54,13 @@ import {
   ToiletBowl,
   WashbasinVanity,
 } from './BathroomBalconyFurniture';
+import {
+  GardenTree,
+  LuxuryCar,
+  SteppingStonePath,
+  VillaStaircase,
+  WaterBody,
+} from '../landscape/VillaSiteElements';
 
 interface SelectableFurnitureProps {
   config: FurnitureConfig;
@@ -355,6 +362,16 @@ const SelectableFurnitureItem: React.FC<SelectableFurnitureProps> = ({
         return <ShoeCabinet config={mergedConfig} wireframe={wireframe} />;
       case 'entrance-mat':
         return <EntranceMat config={mergedConfig} wireframe={wireframe} />;
+      case 'water-body':
+        return <WaterBody config={mergedConfig} isActive={isActive} wireframe={wireframe} />;
+      case 'luxury-car':
+        return <LuxuryCar config={mergedConfig} wireframe={wireframe} />;
+      case 'staircase':
+        return <VillaStaircase config={mergedConfig} wireframe={wireframe} />;
+      case 'garden-tree':
+        return <GardenTree config={mergedConfig} wireframe={wireframe} />;
+      case 'stepping-stone-path':
+        return <SteppingStonePath config={mergedConfig} wireframe={wireframe} />;
       default:
         return null;
     }

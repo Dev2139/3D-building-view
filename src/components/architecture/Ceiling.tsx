@@ -25,11 +25,18 @@ export const Ceiling: React.FC<CeilingProps> = ({
   const ceilingRooms = useMemo(() => {
     return property.rooms
       .filter((r) => r.hasCeiling !== false)
-      .map((room) => ({
-        id: room.id,
-        center: room.center,
-        geometry: new THREE.ShapeGeometry(createFloorShape(room.polygon)),
-      }));
+      .map((room) => {
+        const shape = createFloorShape(room.polygon);
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: 0.14,
+          bevelEnabled: false,
+        });
+        return {
+          id: room.id,
+          center: room.center,
+          geometry: geo,
+        };
+      });
   }, [property.rooms]);
 
   useEffect(() => {
@@ -50,12 +57,18 @@ export const Ceiling: React.FC<CeilingProps> = ({
         const isRoomLightOn = customization.roomLights[item.id] ?? true;
         return (
           <group key={item.id}>
-            <mesh geometry={item.geometry} rotation={[Math.PI / 2, 0, 0]} receiveShadow>
+            {/* Solid architectural roof/ceiling slab aligned identically to Floor.tsx (-PI/2) */}
+            <mesh
+              geometry={item.geometry}
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[0, 0, 0]}
+              castShadow
+              receiveShadow
+            >
               <meshStandardMaterial
-                color="#f4f1ec"
-                roughness={0.92}
-                envMapIntensity={0.35}
-                side={THREE.DoubleSide}
+                color={isInteriorView ? '#f4f1ec' : '#ded8ce'}
+                roughness={0.86}
+                envMapIntensity={0.38}
                 wireframe={wireframe}
               />
             </mesh>

@@ -92,16 +92,22 @@ const RoomFloorMesh: React.FC<RoomFloorMeshProps> = ({
         }}
       >
         <meshStandardMaterial
-          color={matSpec.tint}
-          map={pbrMaps.map ?? texture}
-          normalMap={pbrMaps.normalMap}
+          color={room.id === 'lawn' ? '#4f7a42' : matSpec.tint}
+          map={room.id === 'lawn' ? null : (pbrMaps.map ?? texture)}
+          normalMap={room.id === 'lawn' ? null : pbrMaps.normalMap}
           normalScale={new THREE.Vector2(0.65, 0.65)}
-          bumpMap={hasRealNormal ? null : bumpMap}
-          bumpScale={hasRealNormal ? 0 : 0.008}
-          roughnessMap={pbrMaps.roughnessMap}
-          roughness={pbrMaps.roughnessMap ? Math.max(0.18, matSpec.roughness * 0.9) : matSpec.roughness}
-          metalness={matSpec.metalness}
-          envMapIntensity={matSpec.roughness < 0.3 ? 1.25 : 0.6}
+          bumpMap={room.id === 'lawn' || hasRealNormal ? null : bumpMap}
+          bumpScale={room.id === 'lawn' || hasRealNormal ? 0 : 0.008}
+          roughnessMap={room.id === 'lawn' ? null : pbrMaps.roughnessMap}
+          roughness={
+            room.id === 'lawn'
+              ? 0.96
+              : pbrMaps.roughnessMap
+              ? Math.max(0.18, matSpec.roughness * 0.9)
+              : matSpec.roughness
+          }
+          metalness={room.id === 'lawn' ? 0 : matSpec.metalness}
+          envMapIntensity={room.id === 'lawn' ? 0.28 : matSpec.roughness < 0.3 ? 1.25 : 0.6}
           wireframe={wireframe}
           emissive={isSelected ? '#d97706' : isHovered ? '#78716c' : '#000000'}
           emissiveIntensity={isSelected ? 0.14 : isHovered ? 0.07 : 0}
