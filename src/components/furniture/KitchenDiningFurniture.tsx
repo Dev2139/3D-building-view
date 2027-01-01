@@ -505,3 +505,198 @@ export const PujaConsole: React.FC<{ graphicsPreset?: GraphicsPresetId; wirefram
     )}
   </group>
 );
+
+export const SixSeaterDining: React.FC<ItemProps> = ({
+  config,
+  graphicsPreset = 'balanced',
+  wireframe = false,
+}) => {
+  const tableTop = config.color ?? '#9d7a58';
+  const useGltf = graphicsPreset !== 'performance';
+
+  const chairs: { pos: [number, number, number]; rot: number }[] = [
+    { pos: [-0.66, 0, -0.44], rot: Math.PI / 2 },
+    { pos: [-0.66, 0, 0.44], rot: Math.PI / 2 },
+    { pos: [0.66, 0, -0.44], rot: -Math.PI / 2 },
+    { pos: [0.66, 0, 0.44], rot: -Math.PI / 2 },
+    { pos: [0, 0, -1.16], rot: 0 },
+    { pos: [0, 0, 1.16], rot: Math.PI },
+  ];
+
+  return (
+    <group>
+      {useGltf ? (
+        <group rotation={[0, Math.PI / 2, 0]}>
+          <GltfAsset
+            modelId="dining_table"
+            targetDimensions={{ width: 1.92, depth: 0.98, height: 0.76 }}
+            tintColor={config.color}
+            wireframe={wireframe}
+            fallback={
+              <mesh position={[0, 0.76, 0]} castShadow receiveShadow>
+                <boxGeometry args={[1.92, 0.055, 0.98]} />
+                <meshStandardMaterial color={tableTop} roughness={0.42} wireframe={wireframe} />
+              </mesh>
+            }
+          />
+        </group>
+      ) : (
+        <>
+          <mesh position={[0, 0.76, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.98, 0.055, 1.92]} />
+            <meshStandardMaterial color={tableTop} roughness={0.42} wireframe={wireframe} />
+          </mesh>
+          {[
+            [-0.38, 0.37, -0.78],
+            [0.38, 0.37, -0.78],
+            [-0.38, 0.37, 0.78],
+            [0.38, 0.37, 0.78],
+          ].map((p, idx) => (
+            <mesh key={idx} position={p as [number, number, number]} castShadow>
+              <boxGeometry args={[0.06, 0.74, 0.06]} />
+              <meshStandardMaterial color="#6b513b" roughness={0.58} />
+            </mesh>
+          ))}
+        </>
+      )}
+
+      {/* Linen Table Runner + Centerpiece Bowl */}
+      <mesh position={[0, 0.772, 0]}>
+        <boxGeometry args={[0.32, 0.008, 1.5]} />
+        <meshStandardMaterial color="#e5ded3" roughness={0.85} />
+      </mesh>
+      {useGltf && (
+        <group position={[0, 0.776, 0]}>
+          <GltfAsset
+            modelId="wooden_bowl_01"
+            targetDimensions={{ width: 0.3, depth: 0.3, height: 0.11 }}
+            wireframe={wireframe}
+            fallback={null}
+          />
+        </group>
+      )}
+
+      {/* 6 Ceramic Dinner Plates & Glasses */}
+      {[
+        [-0.3, -0.44],
+        [-0.3, 0.44],
+        [0.3, -0.44],
+        [0.3, 0.44],
+        [0, -0.76],
+        [0, 0.76],
+      ].map(([px, pz], idx) => (
+        <group key={`p6-${idx}`} position={[px, 0.775, pz]}>
+          <mesh>
+            <cylinderGeometry args={[0.105, 0.088, 0.014, 18]} />
+            <meshStandardMaterial color="#fafaf9" roughness={0.2} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* 6 Chairs (2 each long side + 1 each head) */}
+      {chairs.map((c, idx) =>
+        useGltf ? (
+          <group key={idx} position={c.pos} rotation={[0, c.rot, 0]}>
+            <GltfAsset
+              modelId="dining_chair_02"
+              targetDimensions={{ width: 0.45, depth: 0.48, height: 0.88 }}
+              wireframe={wireframe}
+              fallback={<DiningChair position={[0, 0, 0]} rotationY={0} wireframe={wireframe} />}
+            />
+          </group>
+        ) : (
+          <DiningChair key={idx} position={c.pos} rotationY={c.rot} wireframe={wireframe} />
+        )
+      )}
+    </group>
+  );
+};
+
+export const KitchenIsland: React.FC<ItemProps> = ({ config, custom, wireframe = false }) => {
+  const length = config.dimensions?.depth ?? 2.15;
+  const width = config.dimensions?.width ?? 0.92;
+  const height = 0.9;
+  const cabinetCol = config.color ?? custom.cabinetColor;
+  const counterSpec =
+    COUNTERTOP_MATERIALS.find((c) => c.id === custom.countertopMaterial) ?? COUNTERTOP_MATERIALS[0];
+
+  const spoutGeo = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.18, 0.0, 0),
+      new THREE.Vector3(0.18, 0.25, 0),
+      new THREE.Vector3(0.08, 0.32, 0),
+      new THREE.Vector3(-0.02, 0.23, 0),
+    ]);
+    return new THREE.TubeGeometry(curve, 16, 0.013, 10, false);
+  }, []);
+
+  return (
+    <group>
+      {/* Island Base Cabinet (recessed on left for bar stool knee clearance) */}
+      <mesh position={[0.1, (height - 0.05) / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width - 0.22, height - 0.05, length - 0.08]} />
+        <meshStandardMaterial color={cabinetCol} roughness={0.5} wireframe={wireframe} />
+      </mesh>
+      {/* Dark recessed kickplate */}
+      <mesh position={[0.1, 0.045, 0]}>
+        <boxGeometry args={[width - 0.26, 0.09, length - 0.12]} />
+        <meshStandardMaterial color="#3f3b37" roughness={0.65} />
+      </mesh>
+      {/* Quartz/Marble Overhang Countertop */}
+      <mesh position={[0, height - 0.025, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, 0.05, length]} />
+        <meshStandardMaterial
+          color={counterSpec.hex}
+          roughness={counterSpec.roughness}
+          metalness={0.05}
+          wireframe={wireframe}
+        />
+      </mesh>
+      {/* Integrated Stainless Sink + Gooseneck Faucet */}
+      <group position={[0.12, height + 0.002, 0]}>
+        <mesh>
+          <boxGeometry args={[0.42, 0.018, 0.56]} />
+          <meshStandardMaterial color="#a1a1aa" metalness={0.86} roughness={0.2} />
+        </mesh>
+        <mesh position={[0, 0.006, 0]}>
+          <boxGeometry args={[0.36, 0.018, 0.48]} />
+          <meshStandardMaterial color="#52525b" metalness={0.84} roughness={0.3} />
+        </mesh>
+        <mesh geometry={spoutGeo} castShadow>
+          <meshStandardMaterial color="#e4e4e7" metalness={0.94} roughness={0.14} />
+        </mesh>
+      </group>
+      {/* 3 Realistic Bar Stools on the Left (-X) Side */}
+      {[-0.64, 0, 0.64].map((sz, i) => (
+        <group key={`stool-${i}`} position={[-width / 2 - 0.2, 0, sz]}>
+          <mesh position={[0, 0.64, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.17, 0.16, 0.06, 20]} />
+            <meshPhysicalMaterial color="#6e5846" roughness={0.65} sheen={0.25} wireframe={wireframe} />
+          </mesh>
+          {/* Low backrest */}
+          <mesh position={[-0.14, 0.77, 0]} rotation={[0, 0, 0.12]} castShadow>
+            <boxGeometry args={[0.04, 0.2, 0.28]} />
+            <meshPhysicalMaterial color="#6e5846" roughness={0.65} wireframe={wireframe} />
+          </mesh>
+          {/* 4 Tapered Black Metal Legs */}
+          {[
+            [-0.1, -0.1],
+            [0.1, -0.1],
+            [-0.1, 0.1],
+            [0.1, 0.1],
+          ].map(([lx, lz], li) => (
+            <mesh key={li} position={[lx, 0.31, lz]} castShadow>
+              <cylinderGeometry args={[0.014, 0.012, 0.62, 8]} />
+              <meshStandardMaterial color="#27272a" metalness={0.78} roughness={0.28} />
+            </mesh>
+          ))}
+          {/* Brass Footrest Ring */}
+          <mesh position={[0, 0.22, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.135, 0.009, 8, 20]} />
+            <meshStandardMaterial color="#b59461" metalness={0.84} roughness={0.24} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+};

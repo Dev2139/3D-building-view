@@ -21,19 +21,24 @@ import {
   AreaRug,
   CeilingFan,
   CoffeeTablePair,
+  ConsoleTable,
   Curtains,
   ElectricalPanel,
   FloorLamp,
   LShapedSofa,
   PottedPlant,
+  ThreeSeaterSofa,
+  TwoSeaterSofa,
   WallArt,
 } from './LivingFurniture';
 import {
   DiningSet,
   KitchenCounter,
+  KitchenIsland,
   PendantLight,
   PujaConsole,
   Refrigerator,
+  SixSeaterDining,
   StoreShelving,
   WashingMachine,
 } from './KitchenDiningFurniture';
@@ -41,6 +46,7 @@ import {
   AccentChair,
   BalconyChair,
   BalconyTable,
+  Bathtub,
   EntranceMat,
   ExhaustFan,
   ShoeCabinet,
@@ -184,6 +190,26 @@ const SelectableFurnitureItem: React.FC<SelectableFurnitureProps> = ({
             wireframe={wireframe}
           />
         );
+      case 'two-seater-sofa':
+        return (
+          <TwoSeaterSofa
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            wireframe={wireframe}
+          />
+        );
+      case 'three-seater-sofa':
+        return (
+          <ThreeSeaterSofa
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            wireframe={wireframe}
+          />
+        );
+      case 'console-table':
+        return <ConsoleTable config={mergedConfig} custom={custom} wireframe={wireframe} />;
       case 'coffee-table-pair':
         return (
           <CoffeeTablePair
@@ -245,11 +271,30 @@ const SelectableFurnitureItem: React.FC<SelectableFurnitureProps> = ({
             wireframe={wireframe}
           />
         );
+      case 'six-seater-dining':
+        return (
+          <SixSeaterDining
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            wireframe={wireframe}
+          />
+        );
       case 'pendant-light':
         return <PendantLight graphicsPreset={graphicsPreset} wireframe={wireframe} />;
       case 'kitchen-counter':
         return (
           <KitchenCounter
+            config={mergedConfig}
+            custom={custom}
+            graphicsPreset={graphicsPreset}
+            isActive={isActive}
+            wireframe={wireframe}
+          />
+        );
+      case 'kitchen-island':
+        return (
+          <KitchenIsland
             config={mergedConfig}
             custom={custom}
             graphicsPreset={graphicsPreset}
@@ -278,6 +323,8 @@ const SelectableFurnitureItem: React.FC<SelectableFurnitureProps> = ({
         return <WashbasinVanity wireframe={wireframe} />;
       case 'shower-enclosure':
         return <ShowerEnclosure wireframe={wireframe} />;
+      case 'bathtub':
+        return <Bathtub config={mergedConfig} wireframe={wireframe} />;
       case 'exhaust-fan':
         return <ExhaustFan wireframe={wireframe} />;
       case 'balcony-chair':

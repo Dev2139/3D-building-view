@@ -349,3 +349,50 @@ export const EntranceMat: React.FC<{ config: FurnitureConfig; wireframe?: boolea
     </mesh>
   </group>
 );
+
+export const Bathtub: React.FC<{ config: FurnitureConfig; wireframe?: boolean }> = ({
+  config,
+  wireframe = false,
+}) => {
+  const w = config.dimensions?.width ?? 1.56;
+  const d = config.dimensions?.depth ?? 0.74;
+  const h = 0.54;
+
+  return (
+    <group>
+      {/* Outer Ceramic Skirt / Tub Shell */}
+      <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w, h, d]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.14} metalness={0.04} wireframe={wireframe} />
+      </mesh>
+      {/* Curved Inner Basin Illusion (inset dark rim + glossy water/porcelain floor) */}
+      <mesh position={[0, h - 0.015, 0]}>
+        <boxGeometry args={[w - 0.14, 0.05, d - 0.16]} />
+        <meshStandardMaterial color="#d8ebf2" roughness={0.08} metalness={0.12} wireframe={wireframe} />
+      </mesh>
+      <mesh position={[0, h + 0.006, 0]}>
+        <boxGeometry args={[w - 0.18, 0.01, d - 0.2]} />
+        <meshStandardMaterial color="#e6f2f6" roughness={0.06} metalness={0.16} />
+      </mesh>
+      {/* Drain */}
+      <mesh position={[w / 2 - 0.24, h + 0.012, 0]}>
+        <cylinderGeometry args={[0.032, 0.032, 0.008, 16]} />
+        <meshStandardMaterial color="#94a3b8" metalness={0.92} roughness={0.18} />
+      </mesh>
+      {/* Chrome Tub Spout & Hand-Shower Mixer */}
+      <mesh position={[w / 2 - 0.08, h + 0.12, 0]}>
+        <cylinderGeometry args={[0.018, 0.018, 0.14, 12]} />
+        <meshStandardMaterial color="#e4e4e7" metalness={0.94} roughness={0.14} />
+      </mesh>
+      <mesh position={[w / 2 - 0.16, h + 0.18, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.014, 0.014, 0.16, 12]} />
+        <meshStandardMaterial color="#e4e4e7" metalness={0.94} roughness={0.14} />
+      </mesh>
+      {/* Bath Mat beside tub */}
+      <mesh position={[0, 0.012, -d / 2 - 0.26]} receiveShadow>
+        <boxGeometry args={[0.76, 0.016, 0.44]} />
+        <meshStandardMaterial color="#cfc8bc" roughness={0.95} wireframe={wireframe} />
+      </mesh>
+    </group>
+  );
+};

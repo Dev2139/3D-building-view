@@ -580,3 +580,165 @@ export const ElectricalPanel: React.FC<FurnitureItemProps> = () => (
     ))}
   </group>
 );
+
+const LinearSofa: React.FC<FurnitureItemProps & { seats: 2 | 3 }> = ({
+  config,
+  custom,
+  graphicsPreset = 'balanced',
+  wireframe = false,
+  seats,
+}) => {
+  const seatColor = config.color ?? custom.sofaColor;
+  const matId = config.materialId ?? custom.sofaMaterial;
+  const matSpec = FURNITURE_MATERIALS.find((m) => m.id === matId) ?? FURNITURE_MATERIALS[0];
+  const pbr = useFurniturePbrMaps(matId, graphicsPreset);
+  const w = config.dimensions?.width ?? (seats === 3 ? 2.25 : 1.62);
+  const d = config.dimensions?.depth ?? 0.88;
+  const seatW = (w - 0.36) / seats;
+
+  return (
+    <group>
+      {/* Timber Plinth & Brass-Tipped Legs */}
+      <mesh position={[0, 0.1, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w - 0.04, 0.06, d - 0.04]} />
+        <meshStandardMaterial color="#594534" roughness={0.5} wireframe={wireframe} />
+      </mesh>
+      {[
+        [-w / 2 + 0.1, 0.04, -d / 2 + 0.1],
+        [w / 2 - 0.1, 0.04, -d / 2 + 0.1],
+        [-w / 2 + 0.1, 0.04, d / 2 - 0.1],
+        [w / 2 - 0.1, 0.04, d / 2 - 0.1],
+      ].map((p, i) => (
+        <mesh key={i} position={p as [number, number, number]} castShadow>
+          <cylinderGeometry args={[0.022, 0.015, 0.08, 10]} />
+          <meshStandardMaterial color="#b59461" metalness={0.82} roughness={0.25} />
+        </mesh>
+      ))}
+      {/* Main Base & Backrest */}
+      <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w, 0.2, d]} />
+        <meshPhysicalMaterial
+          color={seatColor}
+          normalMap={pbr.normalMap}
+          normalScale={new THREE.Vector2(0.55, 0.55)}
+          roughnessMap={pbr.roughnessMap}
+          roughness={matSpec.roughness}
+          metalness={matSpec.metalness}
+          sheen={matSpec.sheen ?? 0.38}
+          sheenRoughness={0.6}
+          sheenColor="#f5f3ef"
+          wireframe={wireframe}
+        />
+      </mesh>
+      <mesh position={[0, 0.52, -d / 2 + 0.1]} castShadow receiveShadow>
+        <boxGeometry args={[w, 0.56, 0.18]} />
+        <meshPhysicalMaterial
+          color={seatColor}
+          normalMap={pbr.normalMap}
+          normalScale={new THREE.Vector2(0.55, 0.55)}
+          roughness={matSpec.roughness}
+          sheen={matSpec.sheen ?? 0.38}
+          sheenRoughness={0.6}
+          sheenColor="#f5f3ef"
+          wireframe={wireframe}
+        />
+      </mesh>
+      {/* Left & Right Upholstered Armrests */}
+      {[-w / 2 + 0.09, w / 2 - 0.09].map((ax, i) => (
+        <mesh key={i} position={[ax, 0.44, 0.02]} castShadow receiveShadow>
+          <boxGeometry args={[0.18, 0.4, d - 0.04]} />
+          <meshPhysicalMaterial
+            color={seatColor}
+            normalMap={pbr.normalMap}
+            normalScale={new THREE.Vector2(0.5, 0.5)}
+            roughness={matSpec.roughness}
+            sheen={matSpec.sheen ?? 0.38}
+            sheenRoughness={0.6}
+            sheenColor="#f5f3ef"
+            wireframe={wireframe}
+          />
+        </mesh>
+      ))}
+      {/* Individual Seat & Back Cushions */}
+      {Array.from({ length: seats }).map((_, i) => {
+        const cx = -w / 2 + 0.18 + seatW * (i + 0.5);
+        return (
+          <group key={i}>
+            <mesh position={[cx, 0.38, 0.06]} castShadow receiveShadow>
+              <boxGeometry args={[seatW - 0.025, 0.14, d - 0.24]} />
+              <meshPhysicalMaterial
+                color={seatColor}
+                normalMap={pbr.normalMap}
+                normalScale={new THREE.Vector2(0.55, 0.55)}
+                roughness={Math.min(0.95, matSpec.roughness + 0.04)}
+                sheen={matSpec.sheen ?? 0.42}
+                sheenRoughness={0.58}
+                sheenColor="#f5f3ef"
+                wireframe={wireframe}
+              />
+            </mesh>
+            <mesh position={[cx, 0.58, -d / 2 + 0.26]} rotation={[0.15, 0, 0]} castShadow>
+              <boxGeometry args={[seatW - 0.04, 0.36, 0.14]} />
+              <meshPhysicalMaterial
+                color={seatColor}
+                normalMap={pbr.normalMap}
+                normalScale={new THREE.Vector2(0.55, 0.55)}
+                roughness={matSpec.roughness}
+                sheen={matSpec.sheen ?? 0.42}
+                sheenRoughness={0.58}
+                sheenColor="#f5f3ef"
+                wireframe={wireframe}
+              />
+            </mesh>
+          </group>
+        );
+      })}
+      {/* Accent Throw Pillows */}
+      <mesh position={[-w / 2 + 0.3, 0.55, -d / 2 + 0.36]} rotation={[0.18, 0.42, 0]} castShadow>
+        <boxGeometry args={[0.3, 0.28, 0.1]} />
+        <meshStandardMaterial color="#8f9c88" roughness={0.86} />
+      </mesh>
+      <mesh position={[w / 2 - 0.3, 0.55, -d / 2 + 0.36]} rotation={[0.18, -0.38, 0]} castShadow>
+        <boxGeometry args={[0.3, 0.28, 0.1]} />
+        <meshStandardMaterial color="#b48d6f" roughness={0.86} />
+      </mesh>
+    </group>
+  );
+};
+
+export const TwoSeaterSofa: React.FC<FurnitureItemProps> = (props) => (
+  <LinearSofa {...props} seats={2} />
+);
+
+export const ThreeSeaterSofa: React.FC<FurnitureItemProps> = (props) => (
+  <LinearSofa {...props} seats={3} />
+);
+
+export const ConsoleTable: React.FC<FurnitureItemProps> = ({ config, wireframe = false }) => {
+  const w = config.dimensions?.width ?? 1.65;
+  const d = config.dimensions?.depth ?? 0.38;
+  const h = config.dimensions?.height ?? 0.78;
+  const col = config.color ?? '#8b6a4e';
+  return (
+    <group>
+      <mesh position={[0, h - 0.025, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w, 0.05, d]} />
+        <meshStandardMaterial color={col} roughness={0.44} wireframe={wireframe} />
+      </mesh>
+      <mesh position={[0, h * 0.55, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w - 0.08, 0.28, d - 0.06]} />
+        <meshStandardMaterial color="#ded6c9" roughness={0.55} wireframe={wireframe} />
+      </mesh>
+      {[-w / 2 + 0.12, w / 2 - 0.12].map((lx, i) => (
+        <mesh key={i} position={[lx, h / 2 - 0.02, 0]} castShadow>
+          <boxGeometry args={[0.045, h - 0.04, d - 0.08]} />
+          <meshStandardMaterial color="#2c2e33" metalness={0.68} roughness={0.32} />
+        </mesh>
+      ))}
+      <mesh position={[-w * 0.26, h + 0.08, 0]} castShadow>
+        <cylinderGeometry args={[0.075, 0.055, 0.16, 16]} />
+        <meshStandardMaterial color="#d8d1c5" roughness={0.35} />
+      </mesh>
+    </group>
+  );
+};

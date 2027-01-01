@@ -18,7 +18,13 @@ import {
   INTERIOR_THEMES,
   LIGHTING_PRESETS,
 } from '../data/materials';
-import { DEFAULT_PROPERTY_ID, getPropertyById, PROPERTIES } from '../data/properties';
+import {
+  DEFAULT_PROPERTY_ID,
+  getPropertyById,
+  getPropertyIdFromPath,
+  getPropertyRoute,
+  PROPERTIES,
+} from '../data/properties';
 import {
   clearPropertyProject,
   loadGlobalPrefs,
@@ -229,7 +235,10 @@ function snapshotOf(state: ApartmentState): HistorySnapshot {
 }
 
 export const useApartmentStore = create<ApartmentState>((set, get) => ({
-  activePropertyId: initialGlobal?.activePropertyId ?? DEFAULT_PROPERTY_ID,
+  activePropertyId:
+    (typeof window !== 'undefined' ? getPropertyIdFromPath(window.location.pathname) : null) ??
+    initialGlobal?.activePropertyId ??
+    DEFAULT_PROPERTY_ID,
   isSwitchingProperty: false,
   viewMode: 'isometric',
   selectedRoomId: null,
@@ -243,7 +252,7 @@ export const useApartmentStore = create<ApartmentState>((set, get) => ({
   showFurniture: true,
   showWalls: true,
   showCeiling: false,
-  showLabels: true,
+  showLabels: false,
   cutawayMode: 'smart-transparent',
   dollhouseWallHeightScale: 0.72,
   autoRotate: false,
@@ -292,6 +301,12 @@ export const useApartmentStore = create<ApartmentState>((set, get) => ({
     const prop = getPropertyById(propertyId);
     set({ isSwitchingProperty: true });
     saveGlobalPrefs({ activePropertyId: prop.id, graphicsPreset: get().graphicsPreset });
+    if (typeof window !== 'undefined') {
+      const targetRoute = getPropertyRoute(prop.id);
+      if (window.location.pathname !== targetRoute) {
+        window.history.pushState({ propertyId: prop.id }, '', targetRoute);
+      }
+    }
 
     setTimeout(() => {
       set((state) => ({
